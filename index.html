@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1B1717" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('gsm_theme');
+          var isLight = saved === 'light';
+          document.documentElement.classList.toggle('dark', !isLight);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isLight ? '#F6F7F9' : '#1B1717');
+        } catch (e) {}
+      })();
+    </script>
+    <title>GSM Elite Hub — Remote USB & Smartphone Services</title>
+    <meta name="description" content="Professional smartphone service platform for remote USB repair via USB Redirector, unlocks, FRP, and carrier services with credits management." />
+    <meta property="og:title" content="GSM Elite Hub — Remote USB & Smartphone Services" />
+    <meta property="og:description" content="Professional smartphone service platform for remote USB repair via USB Redirector, unlocks, FRP, and carrier services with credits management." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

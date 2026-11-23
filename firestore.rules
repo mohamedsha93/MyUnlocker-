@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'okwerokteltel@gmail.com' && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+    function isValidId(id) { return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // User Validation
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'credits'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'firstName', 'lastName', 'phoneNumber', 'role', 'credits', 'createdAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 254
+        && data.role in ['user', 'admin']
+        && data.credits is number && data.credits >= 0
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 80))
+        && (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 80))
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 40));
+    }
+
+    // Service Validation
+    function isValidServiceFieldItem(item) {
+      return item is map
+        && item.keys().hasAll(['key', 'label', 'type', 'required'])
+        && item.keys().hasOnly(['key', 'label', 'type', 'placeholder', 'required'])
+        && item.key is string && item.key.size() > 0 && item.key.size() <= 48
+        && item.label is string && item.label.size() > 0 && item.label.size() <= 120
+        && item.type in ['text', 'email', 'tel', 'number', 'textarea']
+        && item.required is bool
+        && (!('placeholder' in item) || (item.placeholder is string && item.placeholder.size() <= 160));
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['name', 'price', 'status', 'category'])
+        && data.keys().hasOnly(['name', 'description', 'price', 'category', 'status', 'apiId', 'groupName', 'deliveryTime', 'provider', 'customFields'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 300
+        && data.price is number && data.price >= 0
+        && data.status in ['active', 'inactive']
+        && data.category is string && data.category.size() > 0 && data.category.size() <= 80
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1000))
+        && (!('apiId' in data) || (data.apiId is string && data.apiId.size() <= 100))
+        && (!('groupName' in data) || (data.groupName is string && data.groupName.size() <= 200))
+        && (!('deliveryTime' in data) || (data.deliveryTime is string && data.deliveryTime.size() <= 100))
+        && (!('provider' in data) || (data.provider is string && data.provider.size() <= 50))
+        && (!('customFields' in data) || (
+          data.customFields is list
+          && data.customFields.size() <= 12
+          && (data.customFields.size() == 0 || isValidServiceFieldItem(data.customFields[0]))
+        ));
+    }
+
+    // Category Validation
+    function isValidCategoryFields(data) {
+      return data.keys().hasAll(['name', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'description', 'color', 'status', 'createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 80
+        && data.status in ['active', 'inactive']
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && (!('color' in data) || data.color in ['blue', 'orange', 'violet', 'emerald', 'cyan', 'rose']);
+    }
+
+    function isValidCategoryCreate(data) {
+      return isValidCategoryFields(data)
+        && data.createdAt == request.time;
+    }
+
+    function isValidCategoryUpdate() {
+      return isValidCategoryFields(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'color', 'status']);
+    }
+
+    // Order Validation
+    function isValidOrderInputItem(item) {
+      return item is map
+        && item.keys().hasAll(['key', 'label', 'value'])
+        && item.keys().hasOnly(['key', 'label', 'value'])
+        && item.key is string && item.key.size() > 0 && item.key.size() <= 48
+        && item.label is string && item.label.size() > 0 && item.label.size() <= 120
+        && item.value is string && item.value.size() <= 400;
+    }
+
+    function isValidOrderCreate(data) {
+      return data.keys().hasAll(['userId', 'serviceId', 'status', 'cost', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'userEmail', 'serviceId', 'serviceName', 'imei', 'customInputs', 'status', 'cost', 'result', 'createdAt'])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 254))
+        && data.serviceId is string && data.serviceId.size() > 0 && data.serviceId.size() <= 128
+        && (!('serviceName' in data) || (data.serviceName is string && data.serviceName.size() <= 300))
+        && (!('imei' in data) || (data.imei is string && data.imei.size() <= 400))
+        && (!('customInputs' in data) || (
+          data.customInputs is list
+          && data.customInputs.size() <= 12
+          && (data.customInputs.size() == 0 || isValidOrderInputItem(data.customInputs[0]))
+        ))
+        && data.cost is number && data.cost >= 0
+        && data.status == 'pending'
+        && (!('result' in data) || (data.result is string && data.result.size() <= 2000))
+        && data.createdAt == request.time;
+    }
+
+    function isValidOrderUpdate() {
+      return incoming().keys().hasAll(['userId', 'serviceId', 'status', 'cost', 'createdAt'])
+        && incoming().keys().hasOnly(['userId', 'userEmail', 'serviceId', 'serviceName', 'imei', 'customInputs', 'status', 'cost', 'result', 'createdAt'])
+        && incoming().userId == existing().userId
+        && incoming().serviceId == existing().serviceId
+        && incoming().cost == existing().cost
+        && incoming().createdAt == existing().createdAt
+        && (!('customInputs' in incoming()) || ('customInputs' in existing() && incoming().customInputs == existing().customInputs))
+        && incoming().status in ['pending', 'processing', 'completed', 'failed']
+        && (!('result' in incoming()) || (incoming().result is string && incoming().result.size() <= 2000));
+    }
+
+    // Transaction Validation
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['userId', 'amount', 'type', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'amount', 'type', 'description', 'adminEmail', 'balanceAfter', 'createdAt'])
+        && data.userId is string && data.userId.size() <= 128
+        && (data.userId == request.auth.uid || isAdmin())
+        && data.amount is number && data.amount >= 0
+        && data.type in ['deposit', 'deduction']
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && (!('adminEmail' in data) || (data.adminEmail is string && data.adminEmail.size() <= 254))
+        && (!('balanceAfter' in data) || (data.balanceAfter is number))
+        && data.createdAt == request.time;
+    }
+
+    // Deposit Validation
+    function isValidDepositCreate(data) {
+      return data.keys().hasAll(['userId', 'amount', 'method', 'status', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'userEmail', 'amount', 'method', 'paymentDetails', 'status', 'createdAt', 'processedAt'])
+        && data.userId is string && data.userId.size() <= 128 && data.userId == request.auth.uid
+        && (!('userEmail' in data) || (data.userEmail is string && data.userEmail.size() <= 254))
+        && data.amount is number && data.amount > 0
+        && data.method in ['crypto', 'local_transfer', 'binance_pay']
+        && (!('paymentDetails' in data) || (data.paymentDetails is string && data.paymentDetails.size() <= 1000))
+        && data.status == 'pending'
+        && data.createdAt == request.time;
+    }
+
+    function isValidDepositUpdate() {
+      return incoming().keys().hasAll(['userId', 'amount', 'method', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['userId', 'userEmail', 'amount', 'method', 'paymentDetails', 'status', 'createdAt', 'processedAt'])
+        && incoming().userId == existing().userId
+        && incoming().amount == existing().amount
+        && incoming().method == existing().method
+        && incoming().createdAt == existing().createdAt
+        && incoming().status in ['pending', 'approved', 'rejected']
+        && (!('processedAt' in incoming()) || incoming().processedAt == request.time);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+                    && isOwner(userId)
+                    && isValidUser(incoming(), userId)
+                    && (incoming().role == 'user' || (request.auth.token.email == 'okwerokteltel@gmail.com' && request.auth.token.email_verified == true));
+      allow update: if isValidId(userId)
+                    && isValidUser(incoming(), userId)
+                    && incoming().uid == existing().uid
+                    && (
+                      (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'firstName', 'lastName', 'phoneNumber', 'credits'])) ||
+                      (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['credits', 'role', 'displayName', 'firstName', 'lastName', 'phoneNumber']))
+                    );
+    }
+
+    match /services/{serviceId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && isValidId(serviceId) && isValidService(incoming());
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategoryCreate(incoming());
+      allow update: if isAdmin() && isValidId(categoryId) && isValidCategoryUpdate();
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId) && isSignedIn() && isValidOrderCreate(incoming());
+      allow update: if isValidId(orderId) && isSignedIn() && isValidOrderUpdate() && (
+        isAdmin() ||
+        (isOwner(existing().userId)
+          && existing().status == 'pending'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'result']))
+      );
+    }
+
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(transactionId) && isSignedIn() && isValidTransaction(incoming());
+    }
+
+    match /deposits/{depositId} {
+      allow get: if isValidId(depositId) && isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(depositId) && isSignedIn() && isValidDepositCreate(incoming());
+      allow update: if isValidId(depositId)
+                    && isAdmin()
+                    && existing().status == 'pending'
+                    && isValidDepositUpdate()
+                    && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'processedAt']);
+      allow delete: if isValidId(depositId) && isAdmin();
+    }
+  }
+}

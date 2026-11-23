@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and credit balance",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "credits": { "type": "number", "description": "Current balance in credits" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "credits"]
+    },
+    "Service": {
+      "title": "GSM Service",
+      "description": "Available smartphone service (Unlock, FRP, Remote, Server, etc.)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "price": { "type": "number", "description": "Price in credits" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Built-in or custom admin-created service category" },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "apiId": { "type": "string", "description": "ID of the service in the external API (e.g. DHRU / Custom API Service ID)" },
+        "groupName": { "type": "string", "description": "Service group name from provider or custom sub-group" },
+        "deliveryTime": { "type": "string", "description": "Estimated delivery timeframe" },
+        "provider": { "type": "string", "description": "External API provider name or manual" },
+        "customFields": {
+          "type": "array",
+          "description": "Admin-defined dynamic input fields required from customers when ordering this service",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "maxLength": 48 },
+              "label": { "type": "string", "maxLength": 120 },
+              "type": { "type": "string", "enum": ["text", "email", "tel", "number", "textarea"] },
+              "placeholder": { "type": "string", "maxLength": 160 },
+              "required": { "type": "boolean" }
+            },
+            "required": ["key", "label", "type", "required"]
+          }
+        }
+      },
+      "required": ["name", "price", "category", "status"]
+    },
+    "ServiceCategory": {
+      "title": "Service Category",
+      "description": "Admin-defined service category section displayed to users across the catalog",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "color": { "type": "string", "enum": ["blue", "orange", "violet", "emerald", "cyan", "rose"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "status", "createdAt"]
+    },
+    "Order": {
+      "title": "Service Order",
+      "description": "Record of a placed service request",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "imei": { "type": "string", "description": "Device IMEI or primary summary identifier" },
+        "customInputs": {
+          "type": "array",
+          "description": "Submitted custom field values entered by the customer",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "type": "string", "maxLength": 48 },
+              "label": { "type": "string", "maxLength": 120 },
+              "value": { "type": "string", "maxLength": 400 }
+            },
+            "required": ["key", "label", "value"]
+          }
+        },
+        "status": { "type": "string", "enum": ["pending", "processing", "completed", "failed"] },
+        "cost": { "type": "number" },
+        "result": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "serviceId", "status", "cost", "createdAt"]
+    },
+    "Transaction": {
+      "title": "Credit Transaction",
+      "description": "History of credit purchases or service deductions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["deposit", "deduction"] },
+        "description": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "balanceAfter": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "type", "createdAt"]
+    },
+    "DepositRequest": {
+      "title": "Deposit Request",
+      "description": "User request to add credits via various payment methods",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "amount": { "type": "number", "description": "Amount in USD/Credits" },
+        "method": { "type": "string", "enum": ["crypto", "local_transfer", "binance_pay"] },
+        "paymentDetails": { "type": "string", "description": "Transaction ID, TXID, or Note" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "processedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "method", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and balances"
+    },
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Catalog of available GSM services"
+    },
+    "/categories/{categoryId}": {
+      "schema": "ServiceCategory",
+      "description": "Admin-defined custom service categories"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "User service orders"
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Financial history for users"
+    },
+    "/deposits/{depositId}": {
+      "schema": "DepositRequest",
+      "description": "Pending and past credit deposit requests"
+    }
+  }
+}
