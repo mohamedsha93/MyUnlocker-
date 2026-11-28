@@ -33,7 +33,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -45,11 +44,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Install npm dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Build web bundle for Capacitor Android
         env:
-          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://ais-pre-azvbgq7e7slh5z7fbwgzik-167878997298.europe-west2.run.app' }}
+          VITE_API_BASE_URL: ${{ inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://ais-pre-azvbgq7e7slh5z7fbwgzik-167878997298.europe-west2.run.app' }}
         run: npm run build
 
       - name: Sync Capacitor Android project
@@ -61,10 +60,10 @@ jobs:
           chmod +x android/gradlew
 
       - name: Update Android versionName and versionCode
-        if: ${{ github.event.inputs.version_code != '' || github.event.inputs.version_name != '' }}
+        if: github.event_name == 'workflow_dispatch'
         run: |
-          VER_NAME="${{ github.event.inputs.version_name || '1.0.0' }}"
-          VER_CODE="${{ github.event.inputs.version_code || '1' }}"
+          VER_NAME="${{ inputs.version_name || '1.0.0' }}"
+          VER_CODE="${{ inputs.version_code || '1' }}"
           sed -i "s/versionCode [0-9]*/versionCode ${VER_CODE}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
 
@@ -77,16 +76,21 @@ jobs:
         run: ./gradlew assembleRelease bundleRelease
 
       - name: Sign Release APK & AAB (if GitHub Keystore Secrets are configured)
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "No ANDROID_KEYSTORE_BASE64 secret configured; keeping unsigned release APK and AAB."
+            exit 0
+          fi
+
           echo "$KEYSTORE_B64" | base64 --decode > release.keystore
-          # Align and sign Release APK
-          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS_DIR=$(ls -d "$SDK_ROOT"/build-tools/* | sort -V | tail -n 1)
+
           "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
             android/app/build/outputs/apk/release/app-release-unsigned.apk \
             android/app/build/outputs/apk/release/app-release-aligned.apk
@@ -100,7 +104,6 @@ jobs:
           rm -f android/app/build/outputs/apk/release/app-release-aligned.apk \
             android/app/build/outputs/apk/release/app-release-unsigned.apk
 
-          # Sign Release AAB for Google Play Store
           cp android/app/build/outputs/bundle/release/app-release.aab \
             android/app/build/outputs/bundle/release/GSM-Elite-release-signed.aab
           jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
