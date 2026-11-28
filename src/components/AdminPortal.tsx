@@ -4,8 +4,10 @@ import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
+  Building2,
   Check,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Coins,
   Copy,
@@ -23,6 +25,7 @@ import {
   MinusCircle,
   Moon,
   Package,
+  Plus,
   PlusCircle,
   RefreshCw,
   Search,
@@ -52,6 +55,7 @@ import { Language, LANGUAGES, TranslationDict } from '../i18n/translations';
 
 export interface CustomApiSourceSummary {
   id: string;
+  companyName: string;
   serviceGroupName: string;
   apiType: 'dhru' | 'json';
   apiUrl: string;
@@ -67,6 +71,7 @@ export interface CustomApiSourceSummary {
 }
 
 export interface CustomApiFormState {
+  companyName: string;
   serviceGroupName: string;
   categoryDescription: string;
   categoryColor: CategoryColor;
@@ -116,8 +121,8 @@ export interface AdminPortalProps {
   setMobileMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
   desktopSidebarOpen: boolean;
   setDesktopSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  adminTab: 'overview' | 'users' | 'orders' | 'deposits' | 'services';
-  setAdminTab: React.Dispatch<React.SetStateAction<'overview' | 'users' | 'orders' | 'deposits' | 'services'>>;
+  adminTab: 'overview' | 'users' | 'orders' | 'deposits' | 'services' | 'added-apis';
+  setAdminTab: React.Dispatch<React.SetStateAction<'overview' | 'users' | 'orders' | 'deposits' | 'services' | 'added-apis'>>;
   adminNotice: { type: 'success' | 'error'; message: string } | null;
   setAdminNotice: React.Dispatch<React.SetStateAction<{ type: 'success' | 'error'; message: string } | null>>;
   allUsers: UserProfile[];
@@ -214,6 +219,33 @@ export interface AdminPortalProps {
   purgeProviderServices: (providerTag: string) => void;
   handleBulkDeleteServices: (targetServices: GsmService[]) => void;
   bulkDeletingServices: boolean;
+  // Added APIs Explorer & Add New API Modal
+  selectedAddedApiId: string | null;
+  setSelectedAddedApiId: React.Dispatch<React.SetStateAction<string | null>>;
+  addedApiServicesCache: Record<string, GsmService[]>;
+  loadingAddedApiId: string | null;
+  addedApiError: string | null;
+  selectAddedApiSource: (apiId: string, forceRefresh?: boolean) => void;
+  addNewApiModalOpen: boolean;
+  setAddNewApiModalOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  addNewApiModalError: string | null;
+  setAddNewApiModalError: React.Dispatch<React.SetStateAction<string | null>>;
+  saveNewApiFromModal: (e: React.FormEvent) => void;
+  addedApiSelectedMap: Record<string, boolean>;
+  toggleAddedApiServiceSelection: (serviceId: string) => void;
+  setAddedApiServicesBatchSelection: (serviceIds: string[], selected: boolean) => void;
+  clearAllAddedApiSelection: () => void;
+  addedApiGroupTargetMap: Record<string, string>;
+  setAddedApiGroupTarget: (groupName: string, targetCategory: string) => void;
+  addedApiGroupFieldsMap: Record<string, ServiceOrderField[]>;
+  setAddedApiGroupFields: (groupName: string, fields: ServiceOrderField[]) => void;
+  applyAddedApiFieldsToAllGroups: (fields: ServiceOrderField[], targetGroupNames?: string[]) => void;
+  addedApiPublishMargin: number;
+  setAddedApiPublishMargin: (m: number) => void;
+  publishingAddedApiServices: boolean;
+  publishSelectedAddedApiServices: () => void;
+  unpublishingAddedApiServices: boolean;
+  unpublishAddedApiServices: (targetServices: GsmService[]) => void;
   // DHRU / RegionUnlocker
   liveDhruServices: GsmService[];
   loadingDhru: boolean;
@@ -399,6 +431,32 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
     purgeProviderServices,
     handleBulkDeleteServices,
     bulkDeletingServices,
+    selectedAddedApiId,
+    setSelectedAddedApiId,
+    addedApiServicesCache,
+    loadingAddedApiId,
+    addedApiError,
+    selectAddedApiSource,
+    addNewApiModalOpen,
+    setAddNewApiModalOpen,
+    addNewApiModalError,
+    setAddNewApiModalError,
+    saveNewApiFromModal,
+    addedApiSelectedMap,
+    toggleAddedApiServiceSelection,
+    setAddedApiServicesBatchSelection,
+    clearAllAddedApiSelection,
+    addedApiGroupTargetMap,
+    setAddedApiGroupTarget,
+    addedApiGroupFieldsMap,
+    setAddedApiGroupFields,
+    applyAddedApiFieldsToAllGroups,
+    addedApiPublishMargin,
+    setAddedApiPublishMargin,
+    publishingAddedApiServices,
+    publishSelectedAddedApiServices,
+    unpublishingAddedApiServices,
+    unpublishAddedApiServices,
     liveDhruServices,
     loadingDhru,
     dhruStatus,
@@ -462,6 +520,39 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
   const [confirmPurgeProviderTag, setConfirmPurgeProviderTag] = React.useState<string | null>(null);
   const [confirmBulkDeleteSaved, setConfirmBulkDeleteSaved] = React.useState<boolean>(false);
   const [copiedPrivateUrl, setCopiedPrivateUrl] = React.useState<boolean>(false);
+  const [addedApiServicesSearch, setAddedApiServicesSearch] = React.useState<string>('');
+  const [addedApiGroupFilter, setAddedApiGroupFilter] = React.useState<string>('ALL');
+  const [addedApiSelectionFilter, setAddedApiSelectionFilter] = React.useState<'ALL' | 'selected' | 'unselected' | 'published'>('ALL');
+  const [editingAddedApiTemplateGroup, setEditingAddedApiTemplateGroup] = React.useState<string | null>(null);
+  const [addedApiTableLimit, setAddedApiTableLimit] = React.useState<number>(50);
+  const [confirmDeleteAddedApiId, setConfirmDeleteAddedApiId] = React.useState<string | null>(null);
+  const [confirmUnpublishAddedApiId, setConfirmUnpublishAddedApiId] = React.useState<string | null>(null);
+  const [confirmUnpublishSelectedAddedApi, setConfirmUnpublishSelectedAddedApi] = React.useState<boolean>(false);
+  const [apiComboboxOpen, setApiComboboxOpen] = React.useState<boolean>(false);
+  const [apiComboboxQuery, setApiComboboxQuery] = React.useState<string>('');
+  const apiComboboxRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!apiComboboxOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (apiComboboxRef.current && !apiComboboxRef.current.contains(event.target as Node)) {
+        setApiComboboxOpen(false);
+        setApiComboboxQuery('');
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setApiComboboxOpen(false);
+        setApiComboboxQuery('');
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [apiComboboxOpen]);
 
   // CASE A: Unauthenticated -> Dedicated Admin Gate Login Page (Private Route)
   if (!user) {
@@ -821,6 +912,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
     { id: 'orders', label: t.admin.tabOrders(adminOrders.length), icon: <Package className="w-4 h-4" /> },
     { id: 'deposits', label: t.admin.tabDeposits(pendingDepositsCount), icon: <CreditCard className="w-4 h-4" /> },
     { id: 'services', label: t.admin.tabServices(services.length), icon: <Server className="w-4 h-4" /> },
+    { id: 'added-apis', label: t.admin.tabAddedApis, icon: <Code2 className="w-4 h-4" /> },
   ];
 
   // Filter saved services in tab 5
@@ -931,6 +1023,130 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
       String(cs.apiId || '').toLowerCase().includes(q)
     );
   });
+
+  type AddedApiListEntry = {
+    id: string;
+    companyName: string;
+    serviceGroupName: string;
+    apiType: 'dhru' | 'json';
+    apiUrl: string;
+    maskedKey: string;
+    profitMargin: number;
+    totalCount: number;
+    isPrimaryDhru: boolean;
+    rawSource?: CustomApiSourceSummary;
+  };
+
+  const deriveHostCompanyLabel = (rawUrl?: string) => {
+    if (!rawUrl) return 'DHRU Fusion';
+    try {
+      const host = new URL(rawUrl).hostname.replace(/^www\./, '');
+      return host || 'DHRU Fusion';
+    } catch {
+      return 'DHRU Fusion';
+    }
+  };
+
+  const addedApisEntries: AddedApiListEntry[] = [
+    ...(dhruStatus?.configured
+      ? [
+          {
+            id: '__primary_dhru__',
+            companyName: deriveHostCompanyLabel(dhruStatus.apiUrl),
+            serviceGroupName: dhruStatus.username || t.admin.apiPrimaryDhruBadge,
+            apiType: 'dhru' as const,
+            apiUrl: dhruStatus.apiUrl || '',
+            maskedKey: dhruStatus.maskedKey || '',
+            profitMargin: dhruProfitMargin,
+            totalCount: liveDhruServices.length,
+            isPrimaryDhru: true,
+          },
+        ]
+      : []),
+    ...customApiSourcesList.map((src) => ({
+      id: src.id,
+      companyName: src.companyName || src.serviceGroupName || deriveHostCompanyLabel(src.apiUrl),
+      serviceGroupName: src.serviceGroupName,
+      apiType: src.apiType,
+      apiUrl: src.apiUrl,
+      maskedKey: src.maskedKey,
+      profitMargin: src.profitMargin,
+      totalCount: addedApiServicesCache[src.id]?.length ?? src.lastServiceCount ?? 0,
+      isPrimaryDhru: false,
+      rawSource: src,
+    })),
+  ];
+
+  const selectedAddedApiEntry = addedApisEntries.find((entry) => entry.id === selectedAddedApiId) || null;
+  const rawSelectedAddedApiServices: GsmService[] =
+    selectedAddedApiId === '__primary_dhru__'
+      ? liveDhruServices
+      : selectedAddedApiId
+      ? addedApiServicesCache[selectedAddedApiId] || []
+      : [];
+
+  const addedApiFallbackGroup = selectedAddedApiEntry?.isPrimaryDhru
+    ? 'General'
+    : selectedAddedApiEntry?.serviceGroupName || 'General';
+
+  const addedApiSelectedTotalCount = rawSelectedAddedApiServices.reduce(
+    (acc, s) => acc + (addedApiSelectedMap[s.id] ? 1 : 0),
+    0
+  );
+
+  const addedApiGroupStats = (() => {
+    const map = new Map<string, { name: string; total: number; selected: number; published: number }>();
+    rawSelectedAddedApiServices.forEach((s) => {
+      const grp = (s.groupName || addedApiFallbackGroup).trim();
+      const item = map.get(grp) || { name: grp, total: 0, selected: 0, published: 0 };
+      item.total += 1;
+      if (addedApiSelectedMap[s.id]) item.selected += 1;
+      if (savedServiceIdsSet.has(s.id)) item.published += 1;
+      map.set(grp, item);
+    });
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+  })();
+
+  const selectedAddedApiGroups = addedApiGroupStats.filter((g) => g.selected > 0);
+  const selectedPublishedAddedApiServices = rawSelectedAddedApiServices.filter(
+    (s) => Boolean(addedApiSelectedMap[s.id]) && savedServiceIdsSet.has(s.id)
+  );
+
+  const filteredAddedApiServices = rawSelectedAddedApiServices.filter((s) => {
+    const grp = (s.groupName || addedApiFallbackGroup).trim();
+    if (addedApiGroupFilter !== 'ALL' && grp !== addedApiGroupFilter) return false;
+    const isSel = Boolean(addedApiSelectedMap[s.id]);
+    const isPub = savedServiceIdsSet.has(s.id);
+    if (addedApiSelectionFilter === 'selected' && !isSel) return false;
+    if (addedApiSelectionFilter === 'unselected' && isSel) return false;
+    if (addedApiSelectionFilter === 'published' && !isPub) return false;
+    const q = addedApiServicesSearch.trim().toLowerCase();
+    if (!q) return true;
+    const targetName = (addedApiGroupTargetMap[grp] || '').toLowerCase();
+    return (
+      (s.name || '').toLowerCase().includes(q) ||
+      grp.toLowerCase().includes(q) ||
+      targetName.includes(q) ||
+      (s.description || '').toLowerCase().includes(q) ||
+      String(s.apiId || s.id || '').toLowerCase().includes(q)
+    );
+  });
+
+  const openAddNewApiModal = () => {
+    setAddNewApiModalError(null);
+    setCustomApiForm((prev) => ({
+      ...prev,
+      companyName: '',
+      serviceGroupName: '',
+      categoryDescription: '',
+      connectionString: '',
+      apiUrl: '',
+      username: '',
+      apiKey: '',
+      orderUrl: '',
+    }));
+    setAddNewApiModalOpen(true);
+  };
 
   return (
     <div
@@ -1302,96 +1518,100 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
             </div>
           )}
 
-          {/* KPI Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <button
-              type="button"
-              onClick={() => setAdminTab('users')}
-              className="bento-card text-start hover:border-[#1C6360]/45 dark:hover:border-[#A0CDCD]/45 transition-all"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-[var(--gsm-ink-muted)]">{t.admin.kpiUsers}</span>
-                <div className="w-8 h-8 rounded-xl bg-[#1C6360]/12 dark:bg-[#1C6360]/25 text-[var(--gsm-teal)] border border-[#1C6360]/25 dark:border-[#A0CDCD]/25 flex items-center justify-center">
-                  <Users className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="text-3xl font-black text-[var(--gsm-ink)] font-mono tabular-nums">{allUsers.length}</div>
-              <div className="mt-2 text-xs text-[var(--gsm-ink-sec)] font-mono tabular-nums">
-                {t.admin.kpiTotalCredits} {totalUserCredits.toFixed(2)} {t.common.credits}
-              </div>
-            </button>
+          {/* KPI Strip & Horizontal Tab Pills (hidden on Added APIs dedicated page) */}
+          {adminTab !== 'added-apis' && (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <button
+                  type="button"
+                  onClick={() => setAdminTab('users')}
+                  className="bento-card text-start hover:border-[#1C6360]/45 dark:hover:border-[#A0CDCD]/45 transition-all"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-[var(--gsm-ink-muted)]">{t.admin.kpiUsers}</span>
+                    <div className="w-8 h-8 rounded-xl bg-[#1C6360]/12 dark:bg-[#1C6360]/25 text-[var(--gsm-teal)] border border-[#1C6360]/25 dark:border-[#A0CDCD]/25 flex items-center justify-center">
+                      <Users className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-black text-[var(--gsm-ink)] font-mono tabular-nums">{allUsers.length}</div>
+                  <div className="mt-2 text-xs text-[var(--gsm-ink-sec)] font-mono tabular-nums">
+                    {t.admin.kpiTotalCredits} {totalUserCredits.toFixed(2)} {t.common.credits}
+                  </div>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setAdminTab('orders')}
-              className="bento-card text-start hover:border-violet-400/45 transition-all"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-[var(--gsm-ink-muted)]">{t.admin.kpiOrders}</span>
-                <div className="w-8 h-8 rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-400/25 flex items-center justify-center">
-                  <Package className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="text-3xl font-black text-[var(--gsm-ink)] font-mono tabular-nums">{adminOrders.length}</div>
-              <div className="mt-2 text-xs text-[var(--gsm-ink-sec)] font-mono tabular-nums">
-                {t.admin.kpiOrdersSummary(pendingOrdersCount, completedOrdersCount)}
-              </div>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminTab('orders')}
+                  className="bento-card text-start hover:border-violet-400/45 transition-all"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-[var(--gsm-ink-muted)]">{t.admin.kpiOrders}</span>
+                    <div className="w-8 h-8 rounded-xl bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-400/25 flex items-center justify-center">
+                      <Package className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-black text-[var(--gsm-ink)] font-mono tabular-nums">{adminOrders.length}</div>
+                  <div className="mt-2 text-xs text-[var(--gsm-ink-sec)] font-mono tabular-nums">
+                    {t.admin.kpiOrdersSummary(pendingOrdersCount, completedOrdersCount)}
+                  </div>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setAdminTab('deposits')}
-              className="bento-card text-start hover:border-[#F27457]/55 transition-all"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-[var(--gsm-ink-muted)]">{t.admin.kpiPendingDeposits}</span>
-                <div className="w-8 h-8 rounded-xl bg-[#F27457]/15 text-[var(--gsm-coral)] border border-[#F27457]/30 flex items-center justify-center">
-                  <CreditCard className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="text-3xl font-black text-[var(--gsm-coral)] font-mono tabular-nums">{pendingDepositsCount}</div>
-              <div className="mt-2 text-xs text-[var(--gsm-ink-sec)] font-mono tabular-nums">
-                {t.admin.kpiTotalDeposits} {deposits.length}
-              </div>
-            </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminTab('deposits')}
+                  className="bento-card text-start hover:border-[#F27457]/55 transition-all"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-[var(--gsm-ink-muted)]">{t.admin.kpiPendingDeposits}</span>
+                    <div className="w-8 h-8 rounded-xl bg-[#F27457]/15 text-[var(--gsm-coral)] border border-[#F27457]/30 flex items-center justify-center">
+                      <CreditCard className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-black text-[var(--gsm-coral)] font-mono tabular-nums">{pendingDepositsCount}</div>
+                  <div className="mt-2 text-xs text-[var(--gsm-ink-sec)] font-mono tabular-nums">
+                    {t.admin.kpiTotalDeposits} {deposits.length}
+                  </div>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => setAdminTab('services')}
-              className="kafill-featured-frame p-6 text-start hover:border-[#A0CDCD]/55 transition-all"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold text-[#A0CDCD]">{t.admin.kpiRevenue}</span>
-                <div className="w-8 h-8 rounded-xl bg-[#1B1717]/35 text-[#F2FAFA] border border-[#F2FAFA]/15 flex items-center justify-center">
-                  <Coins className="w-4 h-4" />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setAdminTab('services')}
+                  className="kafill-featured-frame p-6 text-start hover:border-[#A0CDCD]/55 transition-all"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-bold text-[#A0CDCD]">{t.admin.kpiRevenue}</span>
+                    <div className="w-8 h-8 rounded-xl bg-[#1B1717]/35 text-[#F2FAFA] border border-[#F2FAFA]/15 flex items-center justify-center">
+                      <Coins className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <div className="text-3xl font-black text-[#F2FAFA] font-mono tabular-nums">
+                    {totalOrdersRevenue.toFixed(2)} <span className="text-sm text-[#A0CDCD]">{t.common.credits}</span>
+                  </div>
+                  <div className="mt-2 text-xs text-[#F2FAFA]/80 font-mono tabular-nums">
+                    {t.admin.kpiSavedServices} {services.length}
+                  </div>
+                </button>
               </div>
-              <div className="text-3xl font-black text-[#F2FAFA] font-mono tabular-nums">
-                {totalOrdersRevenue.toFixed(2)} <span className="text-sm text-[#A0CDCD]">{t.common.credits}</span>
-              </div>
-              <div className="mt-2 text-xs text-[#F2FAFA]/80 font-mono tabular-nums">
-                {t.admin.kpiSavedServices} {services.length}
-              </div>
-            </button>
-          </div>
 
-          {/* Admin Navigation Tabs */}
-          <div className="flex flex-wrap gap-2 border-b border-[var(--gsm-border)] pb-3">
-            {adminNavItems.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setAdminTab(tab.id)}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap border ${
-                  adminTab === tab.id
-                    ? 'bg-[#F27457] text-[#1B1717] border-[#F27457] shadow-sm shadow-[#F27457]/20'
-                    : 'bg-[var(--gsm-surface)] border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] hover:text-[var(--gsm-ink)] hover:border-[#F27457]/50'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+              {/* Admin Navigation Tabs */}
+              <div className="flex flex-wrap gap-2 border-b border-[var(--gsm-border)] pb-3">
+                {adminNavItems.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setAdminTab(tab.id)}
+                    className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap border ${
+                      adminTab === tab.id
+                        ? 'bg-[#F27457] text-[#1B1717] border-[#F27457] shadow-sm shadow-[#F27457]/20'
+                        : 'bg-[var(--gsm-surface)] border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] hover:text-[var(--gsm-ink)] hover:border-[#F27457]/50'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           {/* TAB 1: OVERVIEW */}
           {adminTab === 'overview' && (
@@ -2168,9 +2388,22 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
                 </div>
 
                 <form onSubmit={saveAndSyncCustomApiSource} className="p-4 rounded-2xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] space-y-4">
-                  {/* Row 1: Optional Source / Default Section Label & Category Visual Meta */}
+                  {/* Row 1: Provider Company Name, Optional Section Label & Category Visual Meta */}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
-                    <div className="md:col-span-5">
+                    <div className="md:col-span-3">
+                      <label className="block text-xs font-bold text-[var(--gsm-ink)] mb-1">
+                        {t.admin.apiCompanyNameLabel}
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={customApiForm.companyName}
+                        onChange={(e) => setCustomApiForm((prev) => ({ ...prev, companyName: e.target.value }))}
+                        placeholder={t.admin.apiCompanyNamePlaceholder}
+                        className="w-full bg-[var(--gsm-surface)] border border-[var(--gsm-border)] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                      />
+                    </div>
+                    <div className="md:col-span-4">
                       <label className="block text-xs font-bold text-[var(--gsm-teal)] mb-1">
                         {t.admin.customApiGroupNameLabel}
                       </label>
@@ -2184,7 +2417,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
                       />
                       <p className="text-[11px] text-[var(--gsm-ink-muted)] mt-1">{t.admin.customApiGroupNameHint}</p>
                     </div>
-                    <div className="md:col-span-4">
+                    <div className="md:col-span-3">
                       <label className="block text-xs font-bold text-[var(--gsm-ink-sec)] mb-1">{t.admin.customApiCatDescLabel}</label>
                       <input
                         type="text"
@@ -2195,16 +2428,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
                         className="w-full bg-[var(--gsm-surface)] border border-[var(--gsm-border)] rounded-xl px-3 py-2.5 text-xs text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
                       />
                     </div>
-                    <div className="md:col-span-3">
+                    <div className="md:col-span-2">
                       <label className="block text-xs font-bold text-[var(--gsm-ink-sec)] mb-2">{t.admin.catColorLabel}</label>
-                      <div className="flex items-center gap-2 pt-1">
+                      <div className="flex items-center gap-1.5 pt-1 flex-wrap">
                         {(['blue', 'orange', 'violet', 'emerald', 'cyan', 'rose'] as CategoryColor[]).map((c) => (
                           <button
                             key={c}
                             type="button"
                             onClick={() => setCustomApiForm((prev) => ({ ...prev, categoryColor: c }))}
                             aria-label={c}
-                            className={`w-6 h-6 rounded-full ${categoryColorMap[c].dot} transition-transform ${
+                            className={`w-5 h-5 rounded-full ${categoryColorMap[c].dot} transition-transform ${
                               customApiForm.categoryColor === c ? 'ring-2 ring-offset-2 ring-offset-[#1B1717] ring-[#F2FAFA] scale-110' : 'opacity-70 hover:opacity-100'
                             }`}
                           />
@@ -2517,7 +2750,14 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-black text-sm text-[var(--gsm-ink)]">{src.serviceGroupName}</span>
+                                  <span className="font-black text-sm text-[var(--gsm-ink)]">
+                                    {src.companyName || src.serviceGroupName}
+                                  </span>
+                                  {src.companyName && src.serviceGroupName && src.companyName !== src.serviceGroupName && (
+                                    <span className="text-xs font-bold text-[var(--gsm-ink-sec)]">
+                                      · {src.serviceGroupName}
+                                    </span>
+                                  )}
                                   <span className="px-2 py-0.5 rounded bg-[#F27457]/15 text-[var(--gsm-coral)] font-mono text-[10px] font-bold uppercase">
                                     {src.apiType}
                                   </span>
@@ -3535,6 +3775,874 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
               </div>
             </div>
           )}
+
+          {/* TAB 6: ADDED APIS EXPLORER */}
+          {adminTab === 'added-apis' && (() => {
+            const comboboxTerm = apiComboboxQuery.trim().toLowerCase();
+            const comboboxFilteredEntries = !comboboxTerm
+              ? addedApisEntries
+              : addedApisEntries.filter(
+                  (entry) =>
+                    entry.companyName.toLowerCase().includes(comboboxTerm) ||
+                    (entry.serviceGroupName || '').toLowerCase().includes(comboboxTerm) ||
+                    (entry.apiUrl || '').toLowerCase().includes(comboboxTerm) ||
+                    entry.apiType.toLowerCase().includes(comboboxTerm)
+                );
+
+            const selectedDisplayText = selectedAddedApiEntry
+              ? `${selectedAddedApiEntry.companyName}${
+                  selectedAddedApiEntry.serviceGroupName &&
+                  selectedAddedApiEntry.serviceGroupName !== selectedAddedApiEntry.companyName
+                    ? ` · ${selectedAddedApiEntry.serviceGroupName}`
+                    : ''
+                } (${selectedAddedApiEntry.totalCount})`
+              : '';
+
+            const handlePickApiEntry = (entry: AddedApiListEntry) => {
+              setAddedApiServicesSearch('');
+              setAddedApiGroupFilter('ALL');
+              setAddedApiSelectionFilter('ALL');
+              setEditingAddedApiTemplateGroup(null);
+              setAddedApiTableLimit(50);
+              setConfirmDeleteAddedApiId(null);
+              setConfirmUnpublishAddedApiId(null);
+              setConfirmUnpublishSelectedAddedApi(false);
+              setApiComboboxOpen(false);
+              setApiComboboxQuery('');
+              selectAddedApiSource(entry.id);
+            };
+
+            return (
+              <div className="space-y-5">
+                {/* Top Header Bar with Add New API Action */}
+                <div className="bento-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2.5">
+                      <Code2 className="w-5 h-5 text-[var(--gsm-coral)] shrink-0" />
+                      <h2 className="text-lg sm:text-xl font-black text-[var(--gsm-ink)]">{t.admin.addedApisTitle}</h2>
+                      <span className="text-xs font-mono tabular-nums text-[var(--gsm-teal)] font-bold">
+                        ({addedApisEntries.length})
+                      </span>
+                    </div>
+                    <p className="text-xs text-[var(--gsm-ink-sec)] mt-1 leading-relaxed">
+                      {t.admin.addedApisSubtitle}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={openAddNewApiModal}
+                    className="kafill-btn-coral px-5 py-2.5 text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-4 h-4 shrink-0" />
+                    <span>{t.admin.addNewApiBtn}</span>
+                  </button>
+                </div>
+
+                {customApiNotice && (
+                  <div
+                    className={`p-3.5 rounded-xl text-xs font-bold border flex items-center justify-between gap-3 ${
+                      customApiNotice.type === 'success'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                        : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {customApiNotice.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span className="leading-relaxed">{customApiNotice.message}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCustomApiNotice(null)}
+                      aria-label={t.common.close}
+                      className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Combobox Selector Card */}
+                <div className="bento-card space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="added-api-combobox-input"
+                      className="text-xs font-black text-[var(--gsm-ink)] flex items-center gap-2"
+                    >
+                      <Building2 className="w-4 h-4 text-[var(--gsm-teal)] shrink-0" />
+                      <span>{t.admin.addedApisListTitle}</span>
+                      <span className="text-xs font-mono tabular-nums font-bold text-[var(--gsm-ink-muted)]">
+                        ({t.admin.addedApisListCount(addedApisEntries.length)})
+                      </span>
+                    </label>
+
+                    {selectedAddedApiEntry && !selectedAddedApiEntry.isPrimaryDhru && selectedAddedApiEntry.rawSource && (
+                      <div className="shrink-0">
+                        {confirmDeleteAddedApiId === selectedAddedApiEntry.id ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={loadingCustomApiActionId === selectedAddedApiEntry.id}
+                              onClick={() => {
+                                deleteCustomApiSource(selectedAddedApiEntry.rawSource!);
+                                setConfirmDeleteAddedApiId(null);
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold whitespace-nowrap"
+                            >
+                              {t.admin.confirmDeleteBtn}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteAddedApiId(null)}
+                              className="px-2.5 py-1.5 rounded-lg bg-[var(--gsm-bg)] border border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] text-xs font-bold whitespace-nowrap"
+                            >
+                              {t.common.cancel}
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteAddedApiId(selectedAddedApiEntry.id)}
+                            className="px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{t.admin.customApiDeleteBtn}</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {addedApisEntries.length === 0 ? (
+                    <div className="p-6 rounded-xl bg-[var(--gsm-bg)] border border-dashed border-[var(--gsm-border)] text-center space-y-3">
+                      <div className="text-sm font-black text-[var(--gsm-ink)]">{t.admin.addedApisEmptyTitle}</div>
+                      <p className="text-xs text-[var(--gsm-ink-sec)] leading-relaxed">{t.admin.addedApisEmptyDesc}</p>
+                      <button
+                        type="button"
+                        onClick={openAddNewApiModal}
+                        className="kafill-btn-coral px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t.admin.addNewApiBtn}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div ref={apiComboboxRef} className="relative">
+                      <div className="relative flex items-center">
+                        <input
+                          id="added-api-combobox-input"
+                          type="text"
+                          role="combobox"
+                          aria-expanded={apiComboboxOpen}
+                          aria-controls="added-api-combobox-listbox"
+                          aria-autocomplete="list"
+                          value={apiComboboxOpen ? apiComboboxQuery : selectedDisplayText}
+                          placeholder={
+                            apiComboboxOpen && selectedDisplayText
+                              ? selectedDisplayText
+                              : t.admin.selectApiPromptTitle
+                          }
+                          onFocus={() => {
+                            setApiComboboxOpen(true);
+                            setApiComboboxQuery('');
+                          }}
+                          onClick={() => {
+                            if (!apiComboboxOpen) {
+                              setApiComboboxOpen(true);
+                              setApiComboboxQuery('');
+                            }
+                          }}
+                          onChange={(e) => {
+                            if (!apiComboboxOpen) setApiComboboxOpen(true);
+                            setApiComboboxQuery(e.target.value);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && apiComboboxOpen && comboboxFilteredEntries.length > 0) {
+                              e.preventDefault();
+                              handlePickApiEntry(comboboxFilteredEntries[0]);
+                            }
+                          }}
+                          className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl py-3 ps-4 pe-11 text-sm font-bold text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457] transition-colors cursor-pointer focus:cursor-text"
+                        />
+                        <button
+                          type="button"
+                          aria-label={t.admin.selectApiPromptTitle}
+                          onClick={() => {
+                            setApiComboboxOpen((prev) => {
+                              const next = !prev;
+                              if (next) setApiComboboxQuery('');
+                              return next;
+                            });
+                          }}
+                          className="absolute end-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-[var(--gsm-ink-muted)] hover:text-[var(--gsm-ink)]"
+                        >
+                          <ChevronDown
+                            className={`w-4 h-4 transition-transform ${apiComboboxOpen ? 'rotate-180 text-[var(--gsm-coral)]' : ''}`}
+                          />
+                        </button>
+                      </div>
+
+                      {apiComboboxOpen && (
+                        <div
+                          id="added-api-combobox-listbox"
+                          role="listbox"
+                          className="absolute z-40 start-0 end-0 mt-2 max-h-72 overflow-y-auto rounded-xl bg-[var(--gsm-surface)] border border-[var(--gsm-border)] shadow-2xl divide-y divide-[var(--gsm-border-soft)]"
+                        >
+                          {comboboxFilteredEntries.length === 0 ? (
+                            <div className="p-4 text-center text-xs text-[var(--gsm-ink-muted)]">
+                              {t.admin.noServicesFound}
+                            </div>
+                          ) : (
+                            comboboxFilteredEntries.map((entry) => {
+                              const isSelected = selectedAddedApiId === entry.id;
+                              return (
+                                <button
+                                  key={entry.id}
+                                  type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
+                                  onClick={() => handlePickApiEntry(entry)}
+                                  className={`w-full px-4 py-3 text-start flex items-center justify-between gap-3 transition-colors ${
+                                    isSelected
+                                      ? 'bg-[#F27457]/[0.12] text-[var(--gsm-ink)]'
+                                      : 'hover:bg-[var(--gsm-bg)] text-[var(--gsm-ink)]'
+                                  }`}
+                                >
+                                  <div className="min-w-0 space-y-0.5">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <span className="text-sm font-black truncate">{entry.companyName}</span>
+                                      {entry.serviceGroupName && entry.serviceGroupName !== entry.companyName && (
+                                        <span className="text-xs font-semibold text-[var(--gsm-ink-sec)] truncate">
+                                          · {entry.serviceGroupName}
+                                        </span>
+                                      )}
+                                      {entry.isPrimaryDhru && (
+                                        <span className="text-[11px] font-bold text-[var(--gsm-teal)] shrink-0">
+                                          · {t.admin.apiPrimaryDhruBadge}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[11px] font-mono text-[var(--gsm-ink-muted)] truncate" dir="ltr">
+                                      {entry.apiUrl}
+                                    </div>
+                                  </div>
+
+                                  <div className="flex items-center gap-2 shrink-0 text-xs font-mono tabular-nums">
+                                    <span className="uppercase font-bold text-[var(--gsm-coral)]">{entry.apiType}</span>
+                                    <span className="text-[var(--gsm-ink-muted)]">·</span>
+                                    <span className="font-bold text-[var(--gsm-teal)]">{entry.totalCount} srv</span>
+                                    {isSelected && <Check className="w-4 h-4 text-[var(--gsm-coral)]" />}
+                                  </div>
+                                </button>
+                              );
+                            })
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Selected API Services Organized Table & Group Template Configurator */}
+                <div className="bento-card !p-0 overflow-hidden">
+                  {!selectedAddedApiEntry ? (
+                    <div className="p-10 sm:p-12 text-center space-y-3">
+                      <div className="w-12 h-12 mx-auto rounded-xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] flex items-center justify-center text-[var(--gsm-teal)]">
+                        <Server className="w-6 h-6" />
+                      </div>
+                      <h3 className="text-base font-black text-[var(--gsm-ink)]">{t.admin.selectApiPromptTitle}</h3>
+                      <p className="text-xs text-[var(--gsm-ink-sec)] max-w-md mx-auto leading-relaxed">
+                        {t.admin.selectApiPromptDesc}
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Selected API Table Header */}
+                      <div className="p-4 sm:p-5 border-b border-[var(--gsm-border)] space-y-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <div className="text-[11px] font-bold text-[var(--gsm-teal)]">
+                              {t.admin.apiCompanyLabel}{' '}
+                              <span className="text-[var(--gsm-ink)] font-black">{selectedAddedApiEntry.companyName}</span>
+                            </div>
+                            <h3 className="text-base sm:text-lg font-black text-[var(--gsm-ink)] flex flex-wrap items-center gap-2">
+                              <span>{t.admin.apiServicesTableTitle}</span>
+                              {selectedAddedApiEntry.serviceGroupName &&
+                                selectedAddedApiEntry.serviceGroupName !== selectedAddedApiEntry.companyName && (
+                                  <span className="text-xs font-bold text-[var(--gsm-ink-sec)]">
+                                    · {selectedAddedApiEntry.serviceGroupName}
+                                  </span>
+                                )}
+                              <span className="text-xs font-mono tabular-nums font-bold text-[var(--gsm-coral)]">
+                                ({filteredAddedApiServices.length} / {rawSelectedAddedApiServices.length})
+                              </span>
+                            </h3>
+                            <div className="text-[11px] font-mono text-[var(--gsm-ink-muted)] truncate" dir="ltr">
+                              {selectedAddedApiEntry.apiUrl}
+                              {selectedAddedApiEntry.maskedKey ? ` · Key: ${selectedAddedApiEntry.maskedKey}` : ''}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <span className="px-3 py-1.5 rounded-xl bg-[#F27457]/15 border border-[#F27457]/35 text-[var(--gsm-coral)] text-xs font-black tabular-nums">
+                              {t.admin.customApiSelectedBadge(addedApiSelectedTotalCount)}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={loadingAddedApiId === selectedAddedApiEntry.id}
+                              onClick={() => selectAddedApiSource(selectedAddedApiEntry.id, true)}
+                              className="kafill-btn-ghost px-3.5 py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                              <RefreshCw
+                                className={`w-3.5 h-3.5 ${loadingAddedApiId === selectedAddedApiEntry.id ? 'animate-spin' : ''}`}
+                              />
+                              <span>{t.admin.apiRefreshServicesBtn}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Search, Group Filter, Selection Filter, Batch Controls & Live Profit Margin */}
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+                          <div className="lg:col-span-5 relative">
+                            <Search className="w-4 h-4 text-[var(--gsm-ink-muted)] absolute start-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={addedApiServicesSearch}
+                              onChange={(e) => {
+                                setAddedApiServicesSearch(e.target.value);
+                                setAddedApiTableLimit(50);
+                              }}
+                              placeholder={t.admin.apiSearchServicesPlaceholder}
+                              className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl py-2 ps-9 pe-3 text-xs text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                            />
+                          </div>
+                          <div className="lg:col-span-4">
+                            <select
+                              value={addedApiGroupFilter}
+                              onChange={(e) => {
+                                setAddedApiGroupFilter(e.target.value);
+                                setAddedApiTableLimit(50);
+                              }}
+                              className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                            >
+                              <option value="ALL">
+                                {t.admin.apiGroupFilterAll} ({rawSelectedAddedApiServices.length})
+                              </option>
+                              {addedApiGroupStats.map((grp) => (
+                                <option key={grp.name} value={grp.name}>
+                                  {grp.name} ({grp.selected > 0 ? `${grp.selected}/${grp.total}` : grp.total})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="lg:col-span-3 flex items-center justify-end gap-2">
+                            <span className="text-[11px] font-bold text-[var(--gsm-ink-sec)] whitespace-nowrap">
+                              {t.admin.profitMarginLabel}
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              max="500"
+                              step="0.5"
+                              value={addedApiPublishMargin}
+                              onChange={(e) =>
+                                setAddedApiPublishMargin(Math.min(500, Math.max(0, Number(e.target.value) || 0)))
+                              }
+                              className="w-20 bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-2.5 py-1.5 text-xs font-mono tabular-nums font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(
+                              [
+                                { id: 'ALL', label: t.admin.filterSourceAll },
+                                { id: 'selected', label: t.admin.customApiFilterSelected },
+                                { id: 'unselected', label: t.admin.customApiFilterUnselected },
+                                { id: 'published', label: t.admin.customApiFilterPublished },
+                              ] as const
+                            ).map((f) => (
+                              <button
+                                key={f.id}
+                                type="button"
+                                onClick={() => setAddedApiSelectionFilter(f.id)}
+                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                                  addedApiSelectionFilter === f.id
+                                    ? 'bg-[#1C6360] text-[#F2FAFA] border-[#1C6360]'
+                                    : 'bg-[var(--gsm-bg)] border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] hover:border-[#F27457]/50'
+                                }`}
+                              >
+                                {f.label}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={filteredAddedApiServices.length === 0}
+                              onClick={() =>
+                                setAddedApiServicesBatchSelection(
+                                  filteredAddedApiServices.map((item) => item.id),
+                                  true
+                                )
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[#F27457]/15 border border-[#F27457]/40 text-[var(--gsm-coral)] text-[11px] font-bold whitespace-nowrap disabled:opacity-40"
+                            >
+                              {t.admin.customApiSelectAllVisible}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={filteredAddedApiServices.length === 0}
+                              onClick={() =>
+                                setAddedApiServicesBatchSelection(
+                                  filteredAddedApiServices.map((item) => item.id),
+                                  false
+                                )
+                              }
+                              className="px-2.5 py-1.5 rounded-lg bg-[var(--gsm-bg)] border border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] text-[11px] font-bold whitespace-nowrap disabled:opacity-40"
+                            >
+                              {t.admin.customApiDeselectVisible}
+                            </button>
+                            {addedApiSelectedTotalCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={clearAllAddedApiSelection}
+                                className="px-2.5 py-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-[11px] font-bold whitespace-nowrap"
+                              >
+                                {t.admin.customApiClearAllSelection}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Per-Selected-Group Template & Target Category Panel */}
+                        <div className="p-3.5 rounded-xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] space-y-3">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-xs font-black text-[var(--gsm-ink)] flex items-center gap-2">
+                                <SlidersHorizontal className="w-3.5 h-3.5 text-[var(--gsm-coral)] shrink-0" />
+                                <span>{t.admin.apiSelectedGroupsTemplatesTitle}</span>
+                                <span className="text-[11px] font-mono tabular-nums text-[var(--gsm-teal)] font-bold">
+                                  ({selectedAddedApiGroups.length})
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[var(--gsm-ink-sec)] mt-0.5 leading-relaxed">
+                                {t.admin.apiSelectedGroupsTemplatesDesc}
+                              </p>
+                            </div>
+                          </div>
+
+                          {selectedAddedApiGroups.length === 0 ? (
+                            <div className="p-3 rounded-lg bg-[var(--gsm-surface)] border border-dashed border-[var(--gsm-border)] text-[11px] text-[var(--gsm-ink-muted)] leading-relaxed">
+                              {t.admin.apiNoGroupSelectedForPublish}
+                            </div>
+                          ) : (
+                            <div className="space-y-2.5">
+                              {selectedAddedApiGroups.map((grp) => {
+                                const currentFields = addedApiGroupFieldsMap[grp.name] || [];
+                                const currentPresetId = detectOrderTemplatePresetId(currentFields);
+                                const currentTarget = addedApiGroupTargetMap[grp.name] ?? grp.name;
+                                const isEditingFields = editingAddedApiTemplateGroup === grp.name;
+                                return (
+                                  <div
+                                    key={grp.name}
+                                    className="p-3 rounded-xl bg-[var(--gsm-surface)] border border-[var(--gsm-border)] space-y-3"
+                                  >
+                                    <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                                      <div className="md:col-span-3 min-w-0">
+                                        <div className="text-xs font-black text-[var(--gsm-ink)] truncate" title={grp.name}>
+                                          {grp.name}
+                                        </div>
+                                        <div className="text-[11px] font-mono tabular-nums text-[var(--gsm-teal)]">
+                                          {grp.selected} / {grp.total}
+                                        </div>
+                                      </div>
+
+                                      <div className="md:col-span-3">
+                                        <input
+                                          type="text"
+                                          maxLength={80}
+                                          value={currentTarget}
+                                          onChange={(e) => setAddedApiGroupTarget(grp.name, e.target.value)}
+                                          placeholder={t.admin.customApiTargetCatPlaceholder}
+                                          aria-label={t.admin.customApiTargetSectionCol}
+                                          className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                                        />
+                                      </div>
+
+                                      <div className="md:col-span-2">
+                                        <select
+                                          value={allSelectableCategories.includes(currentTarget) ? currentTarget : ''}
+                                          onChange={(e) => {
+                                            if (e.target.value) setAddedApiGroupTarget(grp.name, e.target.value);
+                                          }}
+                                          aria-label={t.admin.selectCategoryLabel}
+                                          className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                                        >
+                                          <option value="">{t.admin.selectCategoryLabel}...</option>
+                                          {allSelectableCategories.map((catName) => (
+                                            <option key={catName} value={catName}>
+                                              {catName}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+
+                                      <div className="md:col-span-3">
+                                        <select
+                                          value={currentPresetId}
+                                          aria-label={t.admin.apiTemplateColHeader}
+                                          onChange={(e) => {
+                                            const chosen = e.target.value as 'imei' | 'rental' | 'social' | 'remote' | 'custom';
+                                            if (chosen === 'custom') {
+                                              setEditingAddedApiTemplateGroup(grp.name);
+                                            } else {
+                                              setAddedApiGroupFields(grp.name, buildOrderTemplatePreset(chosen, lang));
+                                            }
+                                          }}
+                                          className="w-full bg-[var(--gsm-bg)] border border-[#F27457]/45 rounded-lg px-2.5 py-1.5 text-xs font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                                        >
+                                          <option value="imei">{t.admin.customFieldsPresetImei}</option>
+                                          <option value="rental">{t.admin.customFieldsPresetToolRental}</option>
+                                          <option value="social">{t.admin.customFieldsPresetSocialRecovery}</option>
+                                          <option value="remote">{t.admin.customFieldsPresetRemoteUsb}</option>
+                                          <option value="custom">{t.admin.apiTemplateCustomOption}</option>
+                                        </select>
+                                      </div>
+
+                                      <div className="md:col-span-1 flex justify-end">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setEditingAddedApiTemplateGroup((prev) => (prev === grp.name ? null : grp.name))
+                                          }
+                                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border whitespace-nowrap transition-colors ${
+                                            isEditingFields
+                                              ? 'bg-[#F27457] text-[#1B1717] border-[#F27457]'
+                                              : 'bg-[var(--gsm-bg)] border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] hover:border-[#F27457]'
+                                          }`}
+                                        >
+                                          {t.admin.apiCustomizeFieldsBtn}
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    {isEditingFields && (
+                                      <OrderFieldsEditor
+                                        fields={currentFields}
+                                        onChange={(nextFields) => setAddedApiGroupFields(grp.name, nextFields)}
+                                        onApplyAllGroups={
+                                          selectedAddedApiGroups.length > 1
+                                            ? () =>
+                                                applyAddedApiFieldsToAllGroups(
+                                                  currentFields,
+                                                  selectedAddedApiGroups.map((g) => g.name)
+                                                )
+                                            : undefined
+                                        }
+                                        t={t}
+                                        lang={lang}
+                                      />
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Table Content: Loading / Error / Empty / Data */}
+                      {loadingAddedApiId === selectedAddedApiEntry.id ? (
+                        <div className="p-6 space-y-3">
+                          <div className="text-xs font-bold text-[var(--gsm-teal)] flex items-center gap-2">
+                            <RefreshCw className="w-4 h-4 animate-spin" />
+                            <span>{t.admin.apiServicesLoading}</span>
+                          </div>
+                          {[0, 1, 2, 3, 4].map((rowIdx) => (
+                            <div
+                              key={rowIdx}
+                              className="h-10 rounded-lg bg-[var(--gsm-bg)] border border-[var(--gsm-border-soft)] animate-pulse"
+                            />
+                          ))}
+                        </div>
+                      ) : addedApiError ? (
+                        <div className="p-8 text-center space-y-3">
+                          <AlertCircle className="w-7 h-7 mx-auto text-rose-500" />
+                          <div className="text-xs font-bold text-rose-700 dark:text-rose-300">{addedApiError}</div>
+                          <button
+                            type="button"
+                            onClick={() => selectAddedApiSource(selectedAddedApiEntry.id, true)}
+                            className="kafill-btn-ghost px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                          >
+                            <RefreshCw className="w-3.5 h-3.5" />
+                            <span>{t.admin.apiRefreshServicesBtn}</span>
+                          </button>
+                        </div>
+                      ) : filteredAddedApiServices.length === 0 ? (
+                        <div className="p-10 text-center text-xs text-[var(--gsm-ink-muted)]">
+                          {t.admin.noServicesFound}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-start border-collapse">
+                              <thead className="bg-[var(--gsm-bg)] text-[var(--gsm-ink-muted)] text-[11px] font-bold border-b border-[var(--gsm-border)]">
+                                <tr>
+                                  <th className="py-3 px-3 text-center w-10">
+                                    <input
+                                      type="checkbox"
+                                      aria-label={t.admin.customApiSelectAllVisible}
+                                      checked={
+                                        filteredAddedApiServices.length > 0 &&
+                                        filteredAddedApiServices.every((item) => Boolean(addedApiSelectedMap[item.id]))
+                                      }
+                                      onChange={(e) =>
+                                        setAddedApiServicesBatchSelection(
+                                          filteredAddedApiServices.map((item) => item.id),
+                                          e.target.checked
+                                        )
+                                      }
+                                      className="w-4 h-4 accent-[#F27457] cursor-pointer"
+                                    />
+                                  </th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">{t.admin.apiColId}</th>
+                                  <th className="py-3 px-3 text-start">{t.admin.apiColService}</th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">{t.admin.apiColGroup}</th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">{t.admin.apiTemplateColHeader}</th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">{t.admin.apiColDelivery}</th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">{t.admin.apiColBasePrice}</th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">
+                                    {t.admin.apiColSellPrice} (+{addedApiPublishMargin}%)
+                                  </th>
+                                  <th className="py-3 px-3 text-start whitespace-nowrap">{t.admin.apiColPublishState}</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-[var(--gsm-border-soft)] text-xs">
+                                {filteredAddedApiServices.slice(0, addedApiTableLimit).map((srv) => {
+                                  const baseVal = Number(srv.basePrice ?? srv.price ?? 0);
+                                  const sellVal = Math.max(
+                                    0,
+                                    Math.round(baseVal * (1 + Math.max(0, addedApiPublishMargin) / 100) * 100) / 100
+                                  );
+                                  const isSelected = Boolean(addedApiSelectedMap[srv.id]);
+                                  const isPublished = savedServiceIdsSet.has(srv.id);
+                                  const grpName = (srv.groupName || addedApiFallbackGroup).trim();
+                                  const grpFields = addedApiGroupFieldsMap[grpName] || [];
+                                  const grpPresetId = detectOrderTemplatePresetId(grpFields);
+                                  return (
+                                    <tr
+                                      key={srv.id}
+                                      onClick={() => toggleAddedApiServiceSelection(srv.id)}
+                                      className={`cursor-pointer transition-colors ${
+                                        isSelected
+                                          ? 'bg-[#F27457]/[0.08] hover:bg-[#F27457]/[0.12]'
+                                          : 'hover:bg-[var(--gsm-bg)]/60'
+                                      }`}
+                                    >
+                                      <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                                        <input
+                                          type="checkbox"
+                                          aria-label={srv.name}
+                                          checked={isSelected}
+                                          onChange={() => toggleAddedApiServiceSelection(srv.id)}
+                                          className="w-4 h-4 accent-[#F27457] cursor-pointer"
+                                        />
+                                      </td>
+                                      <td className="py-3 px-3 font-mono tabular-nums text-[11px] text-[var(--gsm-ink-muted)] whitespace-nowrap">
+                                        {srv.apiId || srv.id}
+                                      </td>
+                                      <td className="py-3 px-3 min-w-[200px] max-w-[340px]">
+                                        <div className="font-bold text-[var(--gsm-ink)] leading-snug">{srv.name}</div>
+                                        {srv.description && (
+                                          <div className="text-[11px] text-[var(--gsm-ink-muted)] truncate mt-0.5">
+                                            {srv.description}
+                                          </div>
+                                        )}
+                                      </td>
+                                      <td className="py-3 px-3 text-[var(--gsm-ink-sec)] whitespace-nowrap">
+                                        {grpName}
+                                      </td>
+                                      <td className="py-3 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                        <select
+                                          value={grpPresetId}
+                                          aria-label={`${t.admin.apiTemplateColHeader} - ${grpName}`}
+                                          onChange={(e) => {
+                                            const chosen = e.target.value as 'imei' | 'rental' | 'social' | 'remote' | 'custom';
+                                            if (chosen === 'custom') {
+                                              if (!isSelected) toggleAddedApiServiceSelection(srv.id);
+                                              setEditingAddedApiTemplateGroup(grpName);
+                                            } else {
+                                              setAddedApiGroupFields(grpName, buildOrderTemplatePreset(chosen, lang));
+                                            }
+                                          }}
+                                          className="bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-lg px-2 py-1 text-[11px] font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                                        >
+                                          <option value="imei">{t.admin.customFieldsPresetImei}</option>
+                                          <option value="rental">{t.admin.customFieldsPresetToolRental}</option>
+                                          <option value="social">{t.admin.customFieldsPresetSocialRecovery}</option>
+                                          <option value="remote">{t.admin.customFieldsPresetRemoteUsb}</option>
+                                          <option value="custom">{t.admin.apiTemplateCustomOption}</option>
+                                        </select>
+                                      </td>
+                                      <td className="py-3 px-3 text-[var(--gsm-ink-sec)] whitespace-nowrap">
+                                        {srv.deliveryTime || '—'}
+                                      </td>
+                                      <td className="py-3 px-3 font-mono tabular-nums text-[var(--gsm-ink-sec)] whitespace-nowrap">
+                                        ${baseVal.toFixed(2)}
+                                      </td>
+                                      <td className="py-3 px-3 font-mono tabular-nums font-bold text-[var(--gsm-teal)] whitespace-nowrap">
+                                        ${sellVal.toFixed(2)}
+                                      </td>
+                                      <td className="py-3 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                                        <div className="flex items-center gap-2">
+                                          <span
+                                            className={`text-[11px] font-bold ${
+                                              isPublished
+                                                ? 'text-emerald-600 dark:text-emerald-400'
+                                                : 'text-[var(--gsm-ink-muted)]'
+                                            }`}
+                                          >
+                                            {isPublished ? t.admin.apiStatusPublished : t.admin.apiStatusNotPublished}
+                                          </span>
+
+                                          {isPublished && (
+                                            confirmUnpublishAddedApiId === srv.id ? (
+                                              <div className="inline-flex items-center gap-1">
+                                                <button
+                                                  type="button"
+                                                  disabled={unpublishingAddedApiServices}
+                                                  onClick={() => {
+                                                    unpublishAddedApiServices([srv]);
+                                                    setConfirmUnpublishAddedApiId(null);
+                                                  }}
+                                                  className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold whitespace-nowrap disabled:opacity-50"
+                                                >
+                                                  {t.admin.confirmDeleteBtn}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setConfirmUnpublishAddedApiId(null)}
+                                                  className="px-2 py-1 rounded-lg bg-[var(--gsm-bg)] border border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] text-[11px] font-bold whitespace-nowrap"
+                                                >
+                                                  {t.common.cancel}
+                                                </button>
+                                              </div>
+                                            ) : (
+                                              <button
+                                                type="button"
+                                                title={t.admin.apiUnpublishDeleteBtn}
+                                                aria-label={`${t.admin.apiUnpublishDeleteBtn} - ${srv.name}`}
+                                                onClick={() => setConfirmUnpublishAddedApiId(srv.id)}
+                                                className="p-1.5 rounded-lg text-rose-600 dark:text-rose-400 hover:bg-rose-500/15 transition-colors"
+                                              >
+                                                <Trash2 className="w-3.5 h-3.5" />
+                                              </button>
+                                            )
+                                          )}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                          {filteredAddedApiServices.length > addedApiTableLimit && (
+                            <div className="p-4 border-t border-[var(--gsm-border)] text-center">
+                              <button
+                                type="button"
+                                onClick={() => setAddedApiTableLimit((prev) => prev + 50)}
+                                className="kafill-btn-ghost px-5 py-2 text-xs"
+                              >
+                                {t.admin.apiShowMoreServices(filteredAddedApiServices.length - addedApiTableLimit)}
+                              </button>
+                            </div>
+                          )}
+
+                          {/* Publish & Delete Selected Services Bar */}
+                          <div className="p-4 border-t border-[var(--gsm-border)] bg-[var(--gsm-bg)] flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-3 text-xs">
+                              <span className="font-black text-[var(--gsm-coral)] tabular-nums">
+                                {t.admin.customApiSelectedBadge(addedApiSelectedTotalCount)}
+                              </span>
+                              {selectedAddedApiGroups.length > 0 && (
+                                <span className="text-[var(--gsm-ink-sec)] font-bold tabular-nums">
+                                  ({selectedAddedApiGroups.length} {t.admin.apiColGroup})
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              {selectedPublishedAddedApiServices.length > 0 && (
+                                confirmUnpublishSelectedAddedApi ? (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={unpublishingAddedApiServices || publishingAddedApiServices}
+                                      onClick={() => {
+                                        unpublishAddedApiServices(selectedPublishedAddedApiServices);
+                                        setConfirmUnpublishSelectedAddedApi(false);
+                                      }}
+                                      className="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-black whitespace-nowrap disabled:opacity-50"
+                                    >
+                                      {unpublishingAddedApiServices
+                                        ? t.admin.apiUnpublishingBtn
+                                        : t.admin.confirmDeleteBtn}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmUnpublishSelectedAddedApi(false)}
+                                      className="px-3 py-2 rounded-xl bg-[var(--gsm-surface)] border border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] text-xs font-bold whitespace-nowrap"
+                                    >
+                                      {t.common.cancel}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={unpublishingAddedApiServices || publishingAddedApiServices}
+                                    onClick={() => setConfirmUnpublishSelectedAddedApi(true)}
+                                    className="px-4 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 hover:bg-rose-600 hover:text-white text-rose-700 dark:text-rose-300 text-xs font-black inline-flex items-center gap-1.5 whitespace-nowrap transition-colors disabled:opacity-50"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <span>{t.admin.apiUnpublishSelectedBtn(selectedPublishedAddedApiServices.length)}</span>
+                                  </button>
+                                )
+                              )}
+
+                              <button
+                                type="button"
+                                disabled={publishingAddedApiServices || unpublishingAddedApiServices}
+                                onClick={publishSelectedAddedApiServices}
+                                className="kafill-btn-coral px-5 py-2.5 text-xs font-black inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-50"
+                              >
+                                {publishingAddedApiServices ? (
+                                  <RefreshCw className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="w-4 h-4" />
+                                )}
+                                <span>
+                                  {publishingAddedApiServices
+                                    ? t.admin.customApiPublishingBtn
+                                    : t.admin.customApiPublishSelectedBtn(addedApiSelectedTotalCount)}
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </main>
 
         <footer className="border-t border-[var(--gsm-border-soft)] py-5 bg-[var(--gsm-surface-alt)]/70 text-center text-[11px] font-mono text-[var(--gsm-ink-muted)]">
@@ -3748,9 +4856,437 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
           </form>
         </div>
       )}
+
+      {/* MODAL: ADD NEW API */}
+      {addNewApiModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto">
+          <div
+            onClick={() => !savingCustomApi && setAddNewApiModalOpen(false)}
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+          />
+          <form
+            onSubmit={saveNewApiFromModal}
+            className="relative w-full max-w-2xl bento-card !p-6 space-y-5 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--gsm-border)] pb-4">
+              <div>
+                <h3 className="text-lg font-black text-[var(--gsm-ink)] flex items-center gap-2">
+                  <Code2 className="w-5 h-5 text-[var(--gsm-coral)]" />
+                  <span>{t.admin.addNewApiModalTitle}</span>
+                </h3>
+                <p className="text-xs text-[var(--gsm-ink-sec)] mt-1 leading-relaxed">
+                  {t.admin.addNewApiModalSubtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingCustomApi}
+                onClick={() => setAddNewApiModalOpen(false)}
+                aria-label={t.common.close}
+                className="p-1.5 text-[var(--gsm-ink-muted)] hover:text-[var(--gsm-ink)] rounded-lg shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {addNewApiModalError && (
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{addNewApiModalError}</span>
+              </div>
+            )}
+
+            {/* Company Name & Optional API Label */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-[var(--gsm-ink)] mb-1.5">
+                  {t.admin.apiCompanyNameLabel} *
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={customApiForm.companyName}
+                  onChange={(e) => setCustomApiForm((prev) => ({ ...prev, companyName: e.target.value }))}
+                  placeholder={t.admin.apiCompanyNamePlaceholder}
+                  className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3.5 py-2.5 text-sm font-bold text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[var(--gsm-ink-sec)] mb-1.5">
+                  {t.admin.apiSourceNameLabel}
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={customApiForm.serviceGroupName}
+                  onChange={(e) => setCustomApiForm((prev) => ({ ...prev, serviceGroupName: e.target.value }))}
+                  placeholder={t.admin.customApiGroupNamePlaceholder}
+                  className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3.5 py-2.5 text-sm text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                />
+              </div>
+            </div>
+
+            {/* API Protocol */}
+            <div>
+              <label className="block text-xs font-bold text-[var(--gsm-ink-sec)] mb-1.5">
+                {t.admin.customApiProtocolLabel}
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: 'dhru', label: t.admin.customApiProtocolDhru },
+                    { id: 'json', label: t.admin.customApiProtocolJson },
+                  ] as const
+                ).map((proto) => (
+                  <button
+                    key={proto.id}
+                    type="button"
+                    onClick={() => setCustomApiForm((prev) => ({ ...prev, apiType: proto.id }))}
+                    className={`px-3 py-2.5 rounded-xl text-xs font-bold border text-start transition-all ${
+                      customApiForm.apiType === proto.id
+                        ? 'bg-[#F27457]/15 border-[#F27457] text-[var(--gsm-ink)]'
+                        : 'bg-[var(--gsm-bg)] border-[var(--gsm-border)] text-[var(--gsm-ink-sec)] hover:text-[var(--gsm-ink)]'
+                    }`}
+                  >
+                    {proto.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Quick Connection String for DHRU */}
+            {customApiForm.apiType === 'dhru' && (
+              <div>
+                <label className="block text-[11px] font-bold text-[var(--gsm-ink-sec)] mb-1">
+                  {t.admin.customApiQuickConnLabel}
+                </label>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={customApiForm.connectionString}
+                  onChange={(e) => handleCustomApiConnStrChange(e.target.value)}
+                  placeholder={t.admin.customApiQuickConnPlaceholder}
+                  className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3 py-2.5 text-xs font-mono text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                />
+              </div>
+            )}
+
+            {/* URL, Username, API Key */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className={customApiForm.apiType === 'dhru' ? 'sm:col-span-2' : ''}>
+                <label className="block text-[11px] font-bold text-[var(--gsm-ink-sec)] mb-1">
+                  {t.admin.customApiUrlLabel} *
+                </label>
+                <input
+                  type="url"
+                  dir="ltr"
+                  required
+                  value={customApiForm.apiUrl}
+                  onChange={(e) => setCustomApiForm((prev) => ({ ...prev, apiUrl: e.target.value }))}
+                  placeholder={
+                    customApiForm.apiType === 'dhru'
+                      ? 'https://provider.com/public'
+                      : 'https://api.provider.com/v1/services'
+                  }
+                  className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3 py-2.5 text-xs font-mono text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                />
+              </div>
+
+              {customApiForm.apiType === 'dhru' && (
+                <div>
+                  <label className="block text-[11px] font-bold text-[var(--gsm-ink-sec)] mb-1">
+                    {t.admin.customApiUsernameLabel} *
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    required
+                    value={customApiForm.username}
+                    onChange={(e) => setCustomApiForm((prev) => ({ ...prev, username: e.target.value }))}
+                    placeholder="user@domain.com"
+                    className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3 py-2.5 text-xs font-mono text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                  />
+                </div>
+              )}
+
+              {(customApiForm.apiType !== 'json' || customApiForm.authMode !== 'none') && (
+                <div>
+                  <label className="block text-[11px] font-bold text-[var(--gsm-ink-sec)] mb-1">
+                    {t.admin.customApiKeyLabel}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showCustomApiKey ? 'text' : 'password'}
+                      dir="ltr"
+                      required={customApiForm.apiType === 'dhru' && !customApiForm.connectionString.trim()}
+                      value={customApiForm.apiKey}
+                      onChange={(e) => setCustomApiForm((prev) => ({ ...prev, apiKey: e.target.value }))}
+                      placeholder="API Key / Token"
+                      className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl py-2.5 ps-3 pe-9 text-xs font-mono text-[var(--gsm-ink)] placeholder:text-[var(--gsm-ink-muted)] outline-none focus:border-[#F27457]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCustomApiKey((prev) => !prev)}
+                      className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[var(--gsm-ink-muted)] hover:text-[var(--gsm-ink)]"
+                    >
+                      {showCustomApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* JSON Auth Options */}
+            {customApiForm.apiType === 'json' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[var(--gsm-ink-sec)] mb-1">
+                    {t.admin.customApiAuthModeLabel}
+                  </label>
+                  <select
+                    value={customApiForm.authMode}
+                    onChange={(e) => setCustomApiForm((prev) => ({ ...prev, authMode: e.target.value as any }))}
+                    className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3 py-2.5 text-xs font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                  >
+                    <option value="bearer">Bearer Token</option>
+                    <option value="header">Custom Header</option>
+                    <option value="query">Query Parameter</option>
+                    <option value="none">No Auth</option>
+                  </select>
+                </div>
+                {(customApiForm.authMode === 'header' || customApiForm.authMode === 'query') && (
+                  <div>
+                    <label className="block text-[11px] font-bold text-[var(--gsm-ink-sec)] mb-1">
+                      {t.admin.customApiAuthHeaderLabel}
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={customApiForm.authHeaderName}
+                      onChange={(e) => setCustomApiForm((prev) => ({ ...prev, authHeaderName: e.target.value }))}
+                      placeholder={customApiForm.authMode === 'header' ? 'X-API-Key' : 'api_key'}
+                      className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3 py-2.5 text-xs font-mono text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-[11px] font-bold text-[var(--gsm-ink-sec)] mb-1">
+                    {t.admin.customApiOrderUrlLabel}
+                  </label>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={customApiForm.orderUrl}
+                    onChange={(e) => setCustomApiForm((prev) => ({ ...prev, orderUrl: e.target.value }))}
+                    placeholder="https://api.provider.com/v1/orders"
+                    className="w-full bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-xl px-3 py-2.5 text-xs font-mono text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Profit Margin */}
+            <div className="p-3.5 rounded-xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-[var(--gsm-ink-sec)]">{t.admin.profitMarginLabel}</label>
+                <span className="text-xs font-black font-mono tabular-nums text-[var(--gsm-coral)]">
+                  +{customApiForm.profitMargin}%
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={Math.min(100, Math.max(0, customApiForm.profitMargin))}
+                  onChange={(e) => setCustomApiForm((prev) => ({ ...prev, profitMargin: Number(e.target.value) }))}
+                  className="flex-1 accent-[#F27457]"
+                />
+                <input
+                  type="number"
+                  min="0"
+                  max="500"
+                  step="0.5"
+                  value={customApiForm.profitMargin}
+                  onChange={(e) =>
+                    setCustomApiForm((prev) => ({
+                      ...prev,
+                      profitMargin: Math.min(500, Math.max(0, Number(e.target.value) || 0)),
+                    }))
+                  }
+                  className="w-24 bg-[var(--gsm-surface)] border border-[var(--gsm-border)] rounded-xl px-3 py-1.5 text-sm font-mono tabular-nums font-bold text-[var(--gsm-ink)] outline-none focus:border-[#F27457]"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-1">
+              <button
+                type="button"
+                disabled={savingCustomApi}
+                onClick={() => setAddNewApiModalOpen(false)}
+                className="flex-1 py-3 kafill-btn-ghost text-sm"
+              >
+                {t.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={savingCustomApi}
+                className="flex-1 py-3 kafill-btn-coral text-sm inline-flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <RefreshCw className={`w-4 h-4 ${savingCustomApi ? 'animate-spin' : ''}`} />
+                <span>{savingCustomApi ? t.admin.savingApiBtn : t.admin.saveApiBtn}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
+
+type OrderTemplatePresetId = 'imei' | 'rental' | 'social' | 'remote';
+
+function buildOrderTemplatePreset(presetId: OrderTemplatePresetId, lang: Language): ServiceOrderField[] {
+  if (presetId === 'imei') {
+    return [
+      {
+        key: 'imei',
+        label:
+          lang === 'ar'
+            ? 'رقم IMEI / الرقم التسلسلي (SN)'
+            : lang === 'fr'
+            ? 'Numéro IMEI / Série (SN)'
+            : lang === 'es'
+            ? 'Número IMEI / Serie (SN)'
+            : 'IMEI / Serial Number (SN)',
+        type: 'text',
+        placeholder: lang === 'ar' ? 'أدخل رقم الـ IMEI المكوّن من 15 رقم...' : 'Enter 15-digit IMEI or serial number...',
+        required: true,
+      },
+    ];
+  }
+  if (presetId === 'rental') {
+    return [
+      {
+        key: 'email',
+        label:
+          lang === 'ar'
+            ? 'البريد الإلكتروني (Email)'
+            : lang === 'fr'
+            ? 'Adresse e-mail'
+            : lang === 'es'
+            ? 'Correo electrónico'
+            : 'Account Email Address',
+        type: 'email',
+        placeholder: 'example@gmail.com',
+        required: true,
+      },
+      {
+        key: 'social_contact',
+        label:
+          lang === 'ar'
+            ? 'رقم واتساب أو حساب تيليجرام'
+            : lang === 'fr'
+            ? 'Numéro WhatsApp ou compte Telegram'
+            : lang === 'es'
+            ? 'Número de WhatsApp o usuario de Telegram'
+            : 'WhatsApp Number or Telegram Handle',
+        type: 'text',
+        placeholder: '+967... / @username',
+        required: true,
+      },
+    ];
+  }
+  if (presetId === 'social') {
+    return [
+      {
+        key: 'phone_number',
+        label:
+          lang === 'ar'
+            ? 'رقم الهاتف المرتبط بالحساب المحظور'
+            : lang === 'fr'
+            ? 'Téléphone lié au compte bloqué'
+            : lang === 'es'
+            ? 'Teléfono vinculado a la cuenta bloqueada'
+            : 'Phone Number Linked to Banned Account',
+        type: 'tel',
+        placeholder: '+967...',
+        required: true,
+      },
+      {
+        key: 'account_email',
+        label:
+          lang === 'ar'
+            ? 'البريد الإلكتروني المرتبط بالحساب'
+            : lang === 'fr'
+            ? 'E-mail lié au compte'
+            : lang === 'es'
+            ? 'Correo vinculado a la cuenta'
+            : 'Email Linked to Account',
+        type: 'email',
+        placeholder: 'account@gmail.com',
+        required: true,
+      },
+      {
+        key: 'account_handle',
+        label:
+          lang === 'ar'
+            ? 'اسم المستخدم أو رابط الحساب (اختياري)'
+            : lang === 'fr'
+            ? 'Nom d’utilisateur ou lien du compte'
+            : lang === 'es'
+            ? 'Usuario o enlace de la cuenta'
+            : 'Account Username / Link',
+        type: 'text',
+        placeholder: '@username',
+        required: false,
+      },
+    ];
+  }
+  return [
+    {
+      key: 'device_model',
+      label:
+        lang === 'ar'
+          ? 'موديل الجهاز'
+          : lang === 'fr'
+          ? 'Modèle d’appareil'
+          : lang === 'es'
+          ? 'Modelo del dispositivo'
+          : 'Device Model',
+      type: 'text',
+      placeholder: 'Samsung S23 / Redmi Note 12',
+      required: true,
+    },
+    {
+      key: 'whatsapp',
+      label:
+        lang === 'ar'
+          ? 'رقم الواتساب أو تيليجرام للتواصل'
+          : lang === 'fr'
+          ? 'WhatsApp / Telegram de contact'
+          : lang === 'es'
+          ? 'WhatsApp / Telegram de contacto'
+          : 'WhatsApp / Telegram Contact',
+      type: 'tel',
+      placeholder: '+967...',
+      required: false,
+    },
+  ];
+}
+
+function detectOrderTemplatePresetId(
+  fields: ServiceOrderField[] | undefined
+): OrderTemplatePresetId | 'custom' {
+  if (!fields || fields.length === 0) return 'imei';
+  if (fields.length === 1 && fields[0].key === 'imei') return 'imei';
+  if (fields.length === 2 && fields[0].key === 'email' && fields[1].key === 'social_contact') return 'rental';
+  if (fields.length === 3 && fields[0].key === 'phone_number' && fields[1].key === 'account_email') return 'social';
+  if (fields.length === 2 && fields[0].key === 'device_model' && fields[1].key === 'whatsapp') return 'remote';
+  return 'custom';
+}
 
 function OrderFieldsEditor({
   fields,
@@ -3770,89 +5306,29 @@ function OrderFieldsEditor({
   const [appliedFlash, setAppliedFlash] = React.useState(false);
 
   const presets: Array<{
-    id: string;
+    id: OrderTemplatePresetId;
     label: string;
     items: ServiceOrderField[];
   }> = [
     {
       id: 'imei',
       label: t.admin.customFieldsPresetImei,
-      items: [
-        {
-          key: 'imei',
-          label: lang === 'ar' ? 'رقم IMEI / الرقم التسلسلي (SN)' : lang === 'fr' ? 'Numéro IMEI / Série (SN)' : lang === 'es' ? 'Número IMEI / Serie (SN)' : 'IMEI / Serial Number (SN)',
-          type: 'text',
-          placeholder: lang === 'ar' ? 'أدخل رقم الـ IMEI المكوّن من 15 رقم...' : 'Enter 15-digit IMEI or serial number...',
-          required: true,
-        },
-      ],
+      items: buildOrderTemplatePreset('imei', lang),
     },
     {
       id: 'rental',
       label: t.admin.customFieldsPresetToolRental,
-      items: [
-        {
-          key: 'email',
-          label: lang === 'ar' ? 'البريد الإلكتروني (Email)' : lang === 'fr' ? 'Adresse e-mail' : lang === 'es' ? 'Correo electrónico' : 'Account Email Address',
-          type: 'email',
-          placeholder: 'example@gmail.com',
-          required: true,
-        },
-        {
-          key: 'social_contact',
-          label: lang === 'ar' ? 'رقم واتساب أو حساب تيليجرام' : lang === 'fr' ? 'Numéro WhatsApp ou compte Telegram' : lang === 'es' ? 'Número de WhatsApp o usuario de Telegram' : 'WhatsApp Number or Telegram Handle',
-          type: 'text',
-          placeholder: '+967... / @username',
-          required: true,
-        },
-      ],
+      items: buildOrderTemplatePreset('rental', lang),
     },
     {
       id: 'social',
       label: t.admin.customFieldsPresetSocialRecovery,
-      items: [
-        {
-          key: 'phone_number',
-          label: lang === 'ar' ? 'رقم الهاتف المرتبط بالحساب المحظور' : lang === 'fr' ? 'Téléphone lié au compte bloqué' : lang === 'es' ? 'Teléfono vinculado a la cuenta bloqueada' : 'Phone Number Linked to Banned Account',
-          type: 'tel',
-          placeholder: '+967...',
-          required: true,
-        },
-        {
-          key: 'account_email',
-          label: lang === 'ar' ? 'البريد الإلكتروني المرتبط بالحساب' : lang === 'fr' ? 'E-mail lié au compte' : lang === 'es' ? 'Correo vinculado a la cuenta' : 'Email Linked to Account',
-          type: 'email',
-          placeholder: 'account@gmail.com',
-          required: true,
-        },
-        {
-          key: 'account_handle',
-          label: lang === 'ar' ? 'اسم المستخدم أو رابط الحساب (اختياري)' : lang === 'fr' ? 'Nom d’utilisateur ou lien du compte' : lang === 'es' ? 'Usuario o enlace de la cuenta' : 'Account Username / Link',
-          type: 'text',
-          placeholder: '@username',
-          required: false,
-        },
-      ],
+      items: buildOrderTemplatePreset('social', lang),
     },
     {
       id: 'remote',
       label: t.admin.customFieldsPresetRemoteUsb,
-      items: [
-        {
-          key: 'device_model',
-          label: lang === 'ar' ? 'موديل الجهاز' : lang === 'fr' ? 'Modèle d’appareil' : lang === 'es' ? 'Modelo del dispositivo' : 'Device Model',
-          type: 'text',
-          placeholder: 'Samsung S23 / Redmi Note 12',
-          required: true,
-        },
-        {
-          key: 'whatsapp',
-          label: lang === 'ar' ? 'رقم الواتساب أو تيليجرام للتواصل' : lang === 'fr' ? 'WhatsApp / Telegram de contact' : lang === 'es' ? 'WhatsApp / Telegram de contacto' : 'WhatsApp / Telegram Contact',
-          type: 'tel',
-          placeholder: '+967...',
-          required: false,
-        },
-      ],
+      items: buildOrderTemplatePreset('remote', lang),
     },
   ];
 

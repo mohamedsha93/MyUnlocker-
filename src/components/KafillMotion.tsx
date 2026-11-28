@@ -160,7 +160,7 @@ export const KafillParallaxImage: React.FC<{
   const scale = useTransform(scrollYProgress, [0, 1], shouldReduceMotion ? [1, 1] : [1.0, 1.07]);
 
   return (
-    <div ref={ref} className={`overflow-hidden ${className}`}>
+    <div ref={ref} className={`relative overflow-hidden ${className}`}>
       <motion.img
         style={{ scale }}
         src={src}

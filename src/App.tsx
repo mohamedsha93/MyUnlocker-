@@ -58,7 +58,9 @@ import {
   MessageCircle,
   Send,
   Sun,
-  Moon
+  Moon,
+  ChevronLeft,
+  Wrench
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -68,8 +70,9 @@ import {
   KafillParallaxImage,
   KafillCounter,
 } from './components/KafillMotion';
-import heroBlendedImg from './assets/images/kafill_hero_gsm_transparent.png';
 import { AdminPortal, CustomApiSourceSummary } from './components/AdminPortal';
+import { AndroidAppShell, OfflineIndicatorBanner } from './components/AndroidAppShell';
+import { isCapacitorNative, resolveApiUrl } from './lib/apiUrl';
 import { Language, LANGUAGES, translations, TranslationDict } from './i18n/translations';
 import { 
   auth, 
@@ -164,20 +167,6 @@ function normalizeArabicForMatch(text: string): string {
     .replace(/ئ/g, 'ي');
 }
 
-function isGenericFallbackImeiFields(fields: ServiceOrderField[]): boolean {
-  if (fields.length !== 1) return false;
-  const f = fields[0];
-  const keyLower = String(f.key || '').toLowerCase();
-  const labelLower = String(f.label || '').toLowerCase();
-  return (
-    keyLower === 'imei' &&
-    (labelLower.includes('رقم imei') ||
-      labelLower.includes('imei / serial') ||
-      labelLower === 'imei / sn' ||
-      labelLower === 'imei')
-  );
-}
-
 function inferOrderPresetForService(
   groupName: string,
   targetCategory = '',
@@ -210,7 +199,7 @@ function inferOrderPresetForService(
     };
   }
   if (
-    /(social|instagram|insta|facebook|tiktok|snapchat|whatsapp|youtube|twitter|recovery|unban|meta|استرداد|استرجاع|فك\s*حظر|حظر|محظور|محضور|حسابات|تواصل|انستا|انستقرام|انستغرام|فيسبوك|تيك\s*توك|سناب|واتساب|تيليجرام|تليجرام|يوتيوب|تويتر)/.test(
+    /(social\s*(media|recovery|unban)|instagram|insta|facebook|tiktok|snapchat|whatsapp|youtube|twitter|telegram|threads|استرداد\s*حساب|استرجاع\s*حساب|فك\s*حظر\s*(حساب|انست|فيس|تيك|سناب|واتس|تيلي)|حسابات\s*(التواصل|انست|فيس|تيك|سناب|واتس|تيلي)|تواصل\s*اجتماعي|انستا|انستقرام|انستغرام|فيسبوك|تيك\s*توك|سناب\s*شات|واتساب|تيليجرام|تليجرام|يوتيوب|تويتر)/.test(
       text
     )
   ) {
@@ -241,7 +230,7 @@ function inferOrderPresetForService(
       ],
     };
   }
-  if (/(remote|usb|redirector|frp|teamviewer|anydesk|flexihub|عن\s*بعد|ريموت)/.test(text)) {
+  if (/(remote|usb|redirector|teamviewer|anydesk|flexihub|عن\s*بعد|ريموت)/.test(text)) {
     return {
       kind: 'remote',
       fields: [
@@ -286,18 +275,15 @@ function inferDefaultOrderFieldsForGroup(
 
 function resolveEffectiveOrderFields(service: GsmService): ServiceOrderField[] {
   const saved = sanitizeServiceOrderFields(service.customFields);
+  if (saved.length > 0) {
+    return saved;
+  }
   const inferred = inferOrderPresetForService(
     service.groupName || '',
     service.category || '',
     service.name || ''
   );
-  if (saved.length === 0) {
-    return inferred.kind === 'imei' ? [] : inferred.fields;
-  }
-  if (isGenericFallbackImeiFields(saved) && inferred.kind !== 'imei') {
-    return inferred.fields;
-  }
-  return saved;
+  return inferred.kind === 'imei' ? [] : inferred.fields;
 }
 
 const CATEGORY_COLOR_MAP: Record<CategoryColor, { gradient: string; text: string; bg: string; border: string; dot: string }> = {
@@ -362,11 +348,20 @@ function resolveAdminPortalPath(): string {
 }
 
 const ADMIN_PORTAL_PATH = resolveAdminPortalPath();
+const ANDROID_APP_PATH = '/mobile-app';
 
 function isCurrentPathAdminPortal(): boolean {
   if (typeof window === 'undefined') return false;
   const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
   return cleanPath === ADMIN_PORTAL_PATH;
+}
+
+function isCurrentPathAndroidApp(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isCapacitorNative()) return true;
+  const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+  const appParam = new URLSearchParams(window.location.search).get('app');
+  return cleanPath === ANDROID_APP_PATH || appParam === 'android';
 }
 
 const COUNTRY_DIAL_CODES: Array<{ code: string; nameAr: string; nameEn: string }> = [
@@ -404,11 +399,16 @@ const COUNTRY_DIAL_CODES: Array<{ code: string; nameAr: string; nameEn: string }
 
 export default function App() {
   const wantsAdminRoute = isCurrentPathAdminPortal();
+  const wantsAndroidAppRoute = !wantsAdminRoute && isCurrentPathAndroidApp();
   const [lang, setLang] = useState<Language>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('gsm_lang');
-      if (saved === 'ar' || saved === 'en' || saved === 'fr' || saved === 'es') {
-        return saved;
+      try {
+        const saved = localStorage.getItem('gsm_lang');
+        if (saved === 'ar' || saved === 'en' || saved === 'fr' || saved === 'es') {
+          return saved;
+        }
+      } catch {
+        // Ignore storage errors in restricted contexts
       }
     }
     return 'ar';
@@ -422,27 +422,42 @@ export default function App() {
       document.documentElement.lang = lang;
     }
     if (typeof window !== 'undefined') {
-      localStorage.setItem('gsm_lang', lang);
+      try {
+        localStorage.setItem('gsm_lang', lang);
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
     }
   }, [lang, isRtl]);
 
   const [theme, setTheme] = useState<ThemeMode>(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('gsm_theme') === 'light' ? 'light' : 'dark';
+      try {
+        return localStorage.getItem('gsm_theme') === 'light' ? 'light' : 'dark';
+      } catch {
+        return 'dark';
+      }
     }
     return 'dark';
   });
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('dark', theme === 'dark');
+      const root = document.documentElement;
+      root.classList.toggle('dark', theme === 'dark');
+      root.classList.toggle('light', theme === 'light');
+      root.style.colorScheme = theme;
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
         meta.setAttribute('content', theme === 'light' ? '#F6F7F9' : '#1B1717');
       }
     }
     if (typeof window !== 'undefined') {
-      localStorage.setItem('gsm_theme', theme);
+      try {
+        localStorage.setItem('gsm_theme', theme);
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
     }
   }, [theme]);
 
@@ -451,6 +466,7 @@ export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(wantsAdminRoute);
+  const [isAndroidAppRoute, setIsAndroidAppRoute] = useState<boolean>(wantsAndroidAppRoute);
   const [view, setView] = useState<View>(wantsAdminRoute ? 'admin' : 'hero');
   const [services, setServices] = useState<GsmService[]>([]);
   const [categories, setCategories] = useState<ServiceCategoryDoc[]>([]);
@@ -460,7 +476,7 @@ export default function App() {
   const [depositAmount, setDepositAmount] = useState(10);
   const [submittingDeposit, setSubmittingDeposit] = useState(false);
   const [lastDepositSummary, setLastDepositSummary] = useState<{ amount: number; method: 'crypto' | 'local' } | null>(null);
-  const [copiedWallet, setCopiedWallet] = useState<'binance' | 'jeeb' | 'support' | null>(null);
+  const [copiedWallet, setCopiedWallet] = useState<'binance' | 'jeeb' | 'support' | 'footer-support' | 'footer-support-2' | null>(null);
   const [depositSubmitted, setDepositSubmitted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
@@ -555,6 +571,7 @@ export default function App() {
   // Custom Named API Sources State (Admin-added APIs with custom customer category names)
   const [customApiSourcesList, setCustomApiSourcesList] = useState<CustomApiSourceSummary[]>([]);
   const [customApiForm, setCustomApiForm] = useState<{
+    companyName: string;
     serviceGroupName: string;
     categoryDescription: string;
     categoryColor: CategoryColor;
@@ -569,6 +586,7 @@ export default function App() {
     orderUrl: string;
     profitMargin: number;
   }>({
+    companyName: '',
     serviceGroupName: '',
     categoryDescription: '',
     categoryColor: 'orange',
@@ -601,8 +619,23 @@ export default function App() {
   const [publishingCustomApiServices, setPublishingCustomApiServices] = useState(false);
   const [bulkDeletingServices, setBulkDeletingServices] = useState(false);
 
+  // Added APIs Explorer & Modal State
+  const [selectedAddedApiId, setSelectedAddedApiId] = useState<string | null>(null);
+  const [addedApiServicesCache, setAddedApiServicesCache] = useState<Record<string, GsmService[]>>({});
+  const [loadingAddedApiId, setLoadingAddedApiId] = useState<string | null>(null);
+  const [addedApiError, setAddedApiError] = useState<string | null>(null);
+  const [addNewApiModalOpen, setAddNewApiModalOpen] = useState(false);
+  const [addNewApiModalError, setAddNewApiModalError] = useState<string | null>(null);
+  const [addedApiSelectedMap, setAddedApiSelectedMap] = useState<Record<string, boolean>>({});
+  const [addedApiGroupTargetMap, setAddedApiGroupTargetMap] = useState<Record<string, string>>({});
+  const [addedApiGroupFieldsMap, setAddedApiGroupFieldsMap] = useState<Record<string, ServiceOrderField[]>>({});
+  const addedApiEditedFieldGroupsRef = useRef<Set<string>>(new Set());
+  const [addedApiPublishMargin, setAddedApiPublishMargin] = useState<number>(15);
+  const [publishingAddedApiServices, setPublishingAddedApiServices] = useState(false);
+  const [unpublishingAddedApiServices, setUnpublishingAddedApiServices] = useState(false);
+
   // Admin Management State
-  const [adminTab, setAdminTab] = useState<'overview' | 'users' | 'orders' | 'deposits' | 'services'>('overview');
+  const [adminTab, setAdminTab] = useState<'overview' | 'users' | 'orders' | 'deposits' | 'services' | 'added-apis'>('overview');
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [adminOrders, setAdminOrders] = useState<Order[]>([]);
   const [loadingAdminUsers, setLoadingAdminUsers] = useState(false);
@@ -674,11 +707,14 @@ export default function App() {
     if (isAdminRoute) {
       robotsMeta.setAttribute('content', 'noindex, nofollow');
       document.title = 'Admin Control Center';
+    } else if (isAndroidAppRoute) {
+      robotsMeta.setAttribute('content', 'index, follow');
+      document.title = 'GSM Elite — Android App';
     } else {
       robotsMeta.setAttribute('content', 'index, follow');
       document.title = 'GSM Elite Hub — Remote USB & Smartphone Services';
     }
-  }, [isAdminRoute]);
+  }, [isAdminRoute, isAndroidAppRoute]);
 
   useEffect(() => {
     // 1. Auth Listener
@@ -787,17 +823,29 @@ export default function App() {
       window.history.pushState({}, '', ADMIN_PORTAL_PATH);
     }
     setIsAdminRoute(true);
+    setIsAndroidAppRoute(false);
     setView('admin');
     if (tab) setAdminTab(tab);
     setMobileMenuOpen(false);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const navigateToAndroidApp = () => {
+    if (typeof window !== 'undefined' && !isCurrentPathAndroidApp()) {
+      window.history.pushState({}, '', ANDROID_APP_PATH);
+    }
+    setIsAdminRoute(false);
+    setIsAndroidAppRoute(true);
+    setMobileMenuOpen(false);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navigateToStorefront = (targetView: View = 'hero') => {
-    if (typeof window !== 'undefined' && isCurrentPathAdminPortal()) {
+    if (typeof window !== 'undefined' && (isCurrentPathAdminPortal() || isCurrentPathAndroidApp())) {
       window.history.pushState({}, '', '/');
     }
     setIsAdminRoute(false);
+    setIsAndroidAppRoute(false);
     setView(targetView);
     setMobileMenuOpen(false);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -806,7 +854,9 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const onAdminPath = isCurrentPathAdminPortal();
+      const onAndroidPath = !onAdminPath && isCurrentPathAndroidApp();
       setIsAdminRoute(onAdminPath);
+      setIsAndroidAppRoute(onAndroidPath);
       if (onAdminPath) {
         setView('admin');
       } else if (view === 'admin') {
@@ -1021,9 +1071,11 @@ export default function App() {
     return headers;
   };
 
+  const apiFetch = (path: string, init?: RequestInit) => fetch(resolveApiUrl(path), init);
+
   const fetchDhruStatus = async () => {
     try {
-      const res = await fetch('/api/dhru/status');
+      const res = await apiFetch('/api/dhru/status');
       const data = await parseJsonResponse(res);
       setDhruStatus((prev) => ({
         ...prev,
@@ -1049,7 +1101,7 @@ export default function App() {
   const fetchDhruLive = async () => {
     setLoadingDhru(true);
     try {
-      const res = await fetch('/api/dhru/services');
+      const res = await apiFetch('/api/dhru/services');
       const data = await parseJsonResponse(res);
       setDhruStatus((prev) => ({
         ...prev,
@@ -1100,7 +1152,7 @@ export default function App() {
             apiKey: dhruForm.apiKey.trim(),
           };
 
-      const res = await fetch('/api/admin/dhru/config', {
+      const res = await apiFetch('/api/admin/dhru/config', {
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
@@ -1154,7 +1206,7 @@ export default function App() {
     if (!user || user.role !== 'admin') return;
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch('/api/admin/dhru/config', {
+      const res = await apiFetch('/api/admin/dhru/config', {
         method: 'DELETE',
         headers,
       });
@@ -1241,7 +1293,7 @@ export default function App() {
     if (!user || user.role !== 'admin') return;
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch('/api/admin/custom-apis', { headers });
+      const res = await apiFetch('/api/admin/custom-apis', { headers });
       const data = await parseJsonResponse(res);
       if (res.ok && data.success && Array.isArray(data.sources)) {
         setCustomApiSourcesList(data.sources);
@@ -1252,13 +1304,15 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (user?.role === 'admin' && view === 'admin' && adminTab === 'services') {
-      fetchDhruStatus().then((isConfigured) => {
-        if (isConfigured && liveDhruServices.length === 0 && !loadingDhru && !dhruStatus?.error) {
-          fetchDhruLive();
-        }
-      });
+    if (user?.role === 'admin' && view === 'admin') {
       fetchCustomApiSources();
+      if (adminTab === 'services' || adminTab === 'added-apis') {
+        fetchDhruStatus().then((isConfigured) => {
+          if (isConfigured && liveDhruServices.length === 0 && !loadingDhru && !dhruStatus?.error) {
+            fetchDhruLive();
+          }
+        });
+      }
     }
   }, [user?.role, view, adminTab]);
 
@@ -1270,7 +1324,7 @@ export default function App() {
     try {
       let sourceList = liveDhruServices;
       if (sourceList.length === 0) {
-        const res = await fetch('/api/dhru/services');
+        const res = await apiFetch('/api/dhru/services');
         const data = await parseJsonResponse(res);
         setDhruStatus((prev) => ({ ...prev, configured: Boolean(data.configured), error: data.error }));
         if (!res.ok || !data.success || !Array.isArray(data.services)) {
@@ -1344,7 +1398,7 @@ export default function App() {
 
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch('/api/admin/dhru/sync', {
+      const res = await apiFetch('/api/admin/dhru/sync', {
         method: 'POST',
         headers,
         body: JSON.stringify({ marginPercent: dhruProfitMargin }),
@@ -1529,15 +1583,8 @@ export default function App() {
         }
         const savedPubFields = sanitizeServiceOrderFields(existingPub.customFields);
         if (!nextGroupFields[grp] && savedPubFields.length > 0) {
-          const inferredPub = inferOrderPresetForService(
-            grp,
-            existingPub.category || nextGroupTargets[grp] || '',
-            existingPub.name || s.name || ''
-          );
-          if (!(isGenericFallbackImeiFields(savedPubFields) && inferredPub.kind !== 'imei')) {
-            nextGroupFields[grp] = savedPubFields;
-            customApiEditedFieldGroupsRef.current.add(grp);
-          }
+          nextGroupFields[grp] = savedPubFields;
+          customApiEditedFieldGroupsRef.current.add(grp);
         }
       }
       if (!nextGroupTargets[grp]) {
@@ -1567,19 +1614,22 @@ export default function App() {
     setCustomApiWorkbenchMargin(Number(sourceMeta.profitMargin) || 0);
   };
 
-  const saveAndSyncCustomApiSource = async (e: React.FormEvent) => {
+  const submitCustomApiSource = async (e: React.FormEvent, fromAddedApisModal = false) => {
     e.preventDefault();
     if (!user || user.role !== 'admin') return;
+    const companyName = customApiForm.companyName.trim().slice(0, 80);
     const optionalDefaultGroup = customApiForm.serviceGroupName.trim().slice(0, 80);
 
     setSavingCustomApi(true);
     setCustomApiNotice(null);
+    if (fromAddedApisModal) setAddNewApiModalError(null);
     try {
       const headers = await getAuthHeaders();
-      const res = await fetch('/api/admin/custom-apis', {
+      const res = await apiFetch('/api/admin/custom-apis', {
         method: 'POST',
         headers,
         body: JSON.stringify({
+          companyName,
           serviceGroupName: optionalDefaultGroup,
           apiType: customApiForm.apiType,
           connectionString: customApiForm.connectionString.trim(),
@@ -1595,10 +1645,15 @@ export default function App() {
       });
       const data = await parseJsonResponse(res);
       if (!res.ok || !data.success) {
-        setCustomApiNotice({
-          type: 'error',
-          message: data.error || 'تعذر الاتصال بمصدر API المحدد.',
-        });
+        const errMsg = data.error || 'تعذر الاتصال بمصدر API المحدد.';
+        if (fromAddedApisModal) {
+          setAddNewApiModalError(errMsg);
+        } else {
+          setCustomApiNotice({
+            type: 'error',
+            message: errMsg,
+          });
+        }
         return;
       }
 
@@ -1612,12 +1667,33 @@ export default function App() {
         const filtered = prev.filter((item) => item.id !== sourceMeta.id);
         return [sourceMeta, ...filtered];
       });
+      setAddedApiServicesCache((prev) => ({
+        ...prev,
+        [sourceMeta.id]: fetched,
+      }));
 
-      // Stage 1: preview only inside Admin Workbench — do NOT publish anything to users yet!
-      openCustomApiWorkbench(sourceMeta, fetched, optionalDefaultGroup);
+      if (fromAddedApisModal) {
+        setAddNewApiModalOpen(false);
+        setAddNewApiModalError(null);
+        setCustomApiNotice({
+          type: 'success',
+          message: t.admin.apiSaveSuccessMsg(
+            sourceMeta.companyName || sourceMeta.serviceGroupName,
+            fetched.length
+          ),
+        });
+      } else {
+        // Stage 1: preview only inside Admin Workbench — do NOT publish anything to users yet!
+        openCustomApiWorkbench(sourceMeta, fetched, optionalDefaultGroup);
+        setCustomApiNotice({
+          type: 'success',
+          message: `تم جلب ${fetched.length} خدمة ضمن ${distinctGroups} مجموعة للمراجعة فقط (لم يتم نشرها للعملاء بعد). قم بتصفية المجموعات، وتعيين البند لكل مجموعة، واختيار الخدمات المطلوبة ثم اضغط نشر.`,
+        });
+      }
 
       setCustomApiForm((prev) => ({
         ...prev,
+        companyName: '',
         serviceGroupName: '',
         categoryDescription: '',
         connectionString: '',
@@ -1626,17 +1702,421 @@ export default function App() {
         apiKey: '',
         orderUrl: '',
       }));
+    } catch (err: any) {
+      const errMsg = err?.message || 'حدث خطأ أثناء الاتصال بمصدر الـ API.';
+      if (fromAddedApisModal) {
+        setAddNewApiModalError(errMsg);
+      } else {
+        setCustomApiNotice({
+          type: 'error',
+          message: errMsg,
+        });
+      }
+    } finally {
+      setSavingCustomApi(false);
+    }
+  };
+
+  const saveAndSyncCustomApiSource = async (e: React.FormEvent) => {
+    await submitCustomApiSource(e, false);
+  };
+
+  const saveNewApiFromModal = async (e: React.FormEvent) => {
+    await submitCustomApiSource(e, true);
+  };
+
+  const initializeAddedApiSelectionState = (
+    apiId: string,
+    fetched: GsmService[],
+    fallbackGroupLabel?: string,
+    marginOverride?: number
+  ) => {
+    const isPrimaryDhru = apiId === '__primary_dhru__';
+    const providerTag = isPrimaryDhru ? 'dhru' : `custom_${apiId}`;
+    const existingForSource = services.filter((s) =>
+      isPrimaryDhru
+        ? !isCustomApiService(s) && (s.provider === 'dhru' || String(s.id).startsWith('dhru_'))
+        : s.provider === providerTag || String(s.id).startsWith(`capi_${apiId}_`)
+    );
+    const publishedById = new Map<string, GsmService>();
+    existingForSource.forEach((s) => publishedById.set(s.id, s));
+
+    const nextSelected: Record<string, boolean> = {};
+    const nextGroupTargets: Record<string, string> = {};
+    const nextGroupFields: Record<string, ServiceOrderField[]> = {};
+    const groupSampleNames: Record<string, string> = {};
+    const fallbackLabel = (fallbackGroupLabel || '').trim().slice(0, 80);
+    addedApiEditedFieldGroupsRef.current.clear();
+
+    fetched.forEach((s) => {
+      const grp = (s.groupName || fallbackLabel || 'General').trim();
+      if (!groupSampleNames[grp]) {
+        groupSampleNames[grp] = s.name || '';
+      } else if (groupSampleNames[grp].length < 400 && s.name) {
+        groupSampleNames[grp] += ` ${s.name}`;
+      }
+      const existingPub = publishedById.get(s.id);
+      if (existingPub) {
+        nextSelected[s.id] = true;
+        if (!nextGroupTargets[grp] && existingPub.category) {
+          nextGroupTargets[grp] = existingPub.category;
+        }
+        const savedPubFields = sanitizeServiceOrderFields(existingPub.customFields);
+        if (!nextGroupFields[grp] && savedPubFields.length > 0) {
+          nextGroupFields[grp] = savedPubFields;
+          addedApiEditedFieldGroupsRef.current.add(grp);
+        }
+      }
+      if (!nextGroupTargets[grp]) {
+        nextGroupTargets[grp] = (grp || fallbackLabel || s.category || 'General').slice(0, 80);
+      }
+    });
+
+    Object.keys(nextGroupTargets).forEach((grp) => {
+      if (!nextGroupFields[grp]) {
+        nextGroupFields[grp] = inferDefaultOrderFieldsForGroup(
+          grp,
+          nextGroupTargets[grp],
+          groupSampleNames[grp] || ''
+        );
+      }
+    });
+
+    setAddedApiSelectedMap(nextSelected);
+    setAddedApiGroupTargetMap(nextGroupTargets);
+    setAddedApiGroupFieldsMap(nextGroupFields);
+    if (typeof marginOverride === 'number' && Number.isFinite(marginOverride)) {
+      setAddedApiPublishMargin(marginOverride);
+    } else if (isPrimaryDhru) {
+      setAddedApiPublishMargin(dhruProfitMargin);
+    } else {
+      const srcMeta = customApiSourcesList.find((item) => item.id === apiId);
+      setAddedApiPublishMargin(Number(srcMeta?.profitMargin) || 0);
+    }
+  };
+
+  const selectAddedApiSource = async (apiId: string, forceRefresh = false) => {
+    if (!user || user.role !== 'admin') return;
+    setSelectedAddedApiId(apiId);
+    setAddedApiError(null);
+
+    if (apiId === '__primary_dhru__') {
+      if (!forceRefresh && liveDhruServices.length > 0) {
+        initializeAddedApiSelectionState(apiId, liveDhruServices, 'General', dhruProfitMargin);
+        return;
+      }
+      setLoadingAddedApiId(apiId);
+      try {
+        const res = await apiFetch('/api/dhru/services');
+        const data = await parseJsonResponse(res);
+        setDhruStatus((prev) => ({
+          ...prev,
+          configured: Boolean(data.configured),
+          error: data.error,
+        }));
+        if (res.ok && data.success && Array.isArray(data.services)) {
+          setLiveDhruServices(data.services);
+          initializeAddedApiSelectionState(apiId, data.services, 'General', dhruProfitMargin);
+        } else {
+          setAddedApiError(data.error || 'تعذر جلب خدمات هذا الـ API.');
+        }
+      } catch (err: any) {
+        setAddedApiError(err?.message || 'تعذر الاتصال بالخادم لجلب خدمات الـ API.');
+      } finally {
+        setLoadingAddedApiId(null);
+      }
+      return;
+    }
+
+    const targetSrc = customApiSourcesList.find((s) => s.id === apiId);
+    if (!forceRefresh && addedApiServicesCache[apiId]) {
+      initializeAddedApiSelectionState(
+        apiId,
+        addedApiServicesCache[apiId],
+        targetSrc?.serviceGroupName,
+        targetSrc?.profitMargin
+      );
+      return;
+    }
+
+    setLoadingAddedApiId(apiId);
+    try {
+      const headers = await getAuthHeaders();
+      const margin = targetSrc ? targetSrc.profitMargin : 0;
+      const res = await apiFetch(`/api/admin/custom-apis/${encodeURIComponent(apiId)}/services?margin=${margin}`, {
+        headers,
+      });
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success) {
+        setAddedApiError(data.error || 'تعذر جلب خدمات هذا الـ API.');
+        return;
+      }
+      const fetched: GsmService[] = data.services || [];
+      setAddedApiServicesCache((prev) => ({ ...prev, [apiId]: fetched }));
+      if (data.source) {
+        setCustomApiSourcesList((prev) =>
+          prev.map((item) => (item.id === apiId ? { ...item, ...data.source } : item))
+        );
+      }
+      initializeAddedApiSelectionState(
+        apiId,
+        fetched,
+        data.source?.serviceGroupName || targetSrc?.serviceGroupName,
+        data.source?.profitMargin ?? targetSrc?.profitMargin
+      );
+    } catch (err: any) {
+      setAddedApiError(err?.message || 'تعذر الاتصال بالخادم لجلب خدمات الـ API.');
+    } finally {
+      setLoadingAddedApiId(null);
+    }
+  };
+
+  const toggleAddedApiServiceSelection = (serviceId: string) => {
+    setAddedApiSelectedMap((prev) => ({
+      ...prev,
+      [serviceId]: !prev[serviceId],
+    }));
+  };
+
+  const setAddedApiServicesBatchSelection = (serviceIds: string[], selected: boolean) => {
+    setAddedApiSelectedMap((prev) => {
+      const next = { ...prev };
+      for (const id of serviceIds) {
+        if (selected) {
+          next[id] = true;
+        } else {
+          delete next[id];
+        }
+      }
+      return next;
+    });
+  };
+
+  const clearAllAddedApiSelection = () => {
+    setAddedApiSelectedMap({});
+  };
+
+  const setAddedApiGroupTarget = (groupName: string, targetCategory: string) => {
+    const clean = targetCategory.slice(0, 80);
+    setAddedApiGroupTargetMap((prev) => ({
+      ...prev,
+      [groupName]: clean,
+    }));
+    if (!addedApiEditedFieldGroupsRef.current.has(groupName) && selectedAddedApiId) {
+      const list =
+        selectedAddedApiId === '__primary_dhru__'
+          ? liveDhruServices
+          : addedApiServicesCache[selectedAddedApiId] || [];
+      const targetSrc = customApiSourcesList.find((s) => s.id === selectedAddedApiId);
+      const fallbackGrp = targetSrc?.serviceGroupName || 'General';
+      const sampleNames = list
+        .filter((s) => (s.groupName || fallbackGrp).trim() === groupName)
+        .slice(0, 6)
+        .map((s) => s.name)
+        .join(' ');
+      const inferred = inferDefaultOrderFieldsForGroup(groupName, clean, sampleNames);
+      setAddedApiGroupFieldsMap((prev) => ({
+        ...prev,
+        [groupName]: inferred,
+      }));
+    }
+  };
+
+  const setAddedApiGroupFields = (groupName: string, fields: ServiceOrderField[]) => {
+    addedApiEditedFieldGroupsRef.current.add(groupName);
+    setAddedApiGroupFieldsMap((prev) => ({
+      ...prev,
+      [groupName]: fields.slice(0, 12),
+    }));
+  };
+
+  const applyAddedApiFieldsToAllGroups = (fields: ServiceOrderField[], targetGroupNames?: string[]) => {
+    const cloned = fields.slice(0, 12).map((f) => ({ ...f }));
+    setAddedApiGroupFieldsMap((prev) => {
+      const next: Record<string, ServiceOrderField[]> = { ...prev };
+      const keys = targetGroupNames && targetGroupNames.length > 0
+        ? targetGroupNames
+        : Object.keys(addedApiGroupTargetMap);
+      keys.forEach((grp) => {
+        if (!grp) return;
+        addedApiEditedFieldGroupsRef.current.add(grp);
+        next[grp] = cloned.map((f) => ({ ...f }));
+      });
+      return next;
+    });
+  };
+
+  const publishSelectedAddedApiServices = async () => {
+    if (!user || user.role !== 'admin' || !selectedAddedApiId) return;
+    const isPrimaryDhru = selectedAddedApiId === '__primary_dhru__';
+    const targetSrc = isPrimaryDhru ? null : customApiSourcesList.find((s) => s.id === selectedAddedApiId) || null;
+    if (!isPrimaryDhru && !targetSrc) return;
+
+    const sourceServices: GsmService[] = isPrimaryDhru
+      ? liveDhruServices
+      : addedApiServicesCache[selectedAddedApiId] || [];
+    const providerTag = isPrimaryDhru ? 'dhru' : `custom_${selectedAddedApiId}`;
+    const fallbackGroupName = targetSrc?.serviceGroupName || 'General';
+
+    const selectedList = sourceServices.filter((s) => Boolean(addedApiSelectedMap[s.id]));
+    const existingPublished = services.filter((s) =>
+      isPrimaryDhru
+        ? !isCustomApiService(s) && (s.provider === 'dhru' || String(s.id).startsWith('dhru_'))
+        : s.provider === providerTag || String(s.id).startsWith(`capi_${selectedAddedApiId}_`)
+    );
+
+    if (selectedList.length === 0 && existingPublished.length === 0) {
+      setCustomApiNotice({
+        type: 'error',
+        message: 'يرجى تحديد خدمة واحدة على الأقل من الجدول قبل الإضافة والنشر للمستخدمين.',
+      });
+      return;
+    }
+
+    const resolvedTargets = new Map<string, string>();
+    for (const s of selectedList) {
+      const grp = (s.groupName || fallbackGroupName).trim();
+      const targetCat = (addedApiGroupTargetMap[grp] || grp || fallbackGroupName).trim().slice(0, 80);
+      if (!targetCat) {
+        setCustomApiNotice({
+          type: 'error',
+          message: `يرجى تحديد اسم البند لمجموعة "${grp}" قبل النشر.`,
+        });
+        return;
+      }
+      resolvedTargets.set(s.id, targetCat);
+    }
+
+    setPublishingAddedApiServices(true);
+    setCustomApiNotice(null);
+    try {
+      if (!isPrimaryDhru && targetSrc && addedApiPublishMargin !== targetSrc.profitMargin) {
+        const headers = await getAuthHeaders();
+        await apiFetch(`/api/admin/custom-apis/${encodeURIComponent(targetSrc.id)}`, {
+          method: 'PATCH',
+          headers,
+          body: JSON.stringify({ profitMargin: addedApiPublishMargin }),
+        });
+        setCustomApiSourcesList((prev) =>
+          prev.map((item) => (item.id === targetSrc.id ? { ...item, profitMargin: addedApiPublishMargin } : item))
+        );
+      } else if (isPrimaryDhru && addedApiPublishMargin !== dhruProfitMargin) {
+        setDhruProfitMargin(addedApiPublishMargin);
+      }
+
+      const localCreatedCats = new Set<string>();
+      const uniqueTargetCategories = Array.from(new Set(resolvedTargets.values()));
+      for (const catName of uniqueTargetCategories) {
+        await ensureCustomerCategoryExists(catName, catName, 'orange', localCreatedCats);
+      }
+
+      const CHUNK_SIZE = 400;
+      const multiplier = 1 + Math.max(0, addedApiPublishMargin) / 100;
+      const selectedIdsSet = new Set(selectedList.map((s) => s.id));
+
+      for (let i = 0; i < selectedList.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(db);
+        const chunk = selectedList.slice(i, i + CHUNK_SIZE);
+        for (const s of chunk) {
+          const orig = Number(s.basePrice ?? s.price ?? 0);
+          const sell = Math.max(0, Math.round(orig * multiplier * 100) / 100);
+          const rawId = String(
+            s.id || (isPrimaryDhru ? `dhru_imei_${s.apiId || i}` : `capi_${selectedAddedApiId}_${i}`)
+          )
+            .replace(/[^a-zA-Z0-9_-]/g, '_')
+            .slice(0, 120);
+          const docId = rawId || `api_svc_${i}`;
+          const safeName = String(s.name || 'Service').trim().slice(0, 295) || 'Service';
+          const grp = (s.groupName || fallbackGroupName).trim();
+          const targetCat = resolvedTargets.get(s.id) || grp || fallbackGroupName;
+          const rawGroupFields = sanitizeServiceOrderFields(addedApiGroupFieldsMap[grp]);
+          const groupFields =
+            rawGroupFields.length > 0
+              ? rawGroupFields
+              : inferDefaultOrderFieldsForGroup(grp, targetCat, safeName);
+
+          batch.set(
+            doc(db, 'services', docId),
+            {
+              name: safeName,
+              description: String(s.description || '').slice(0, 950),
+              price: sell,
+              category: targetCat.slice(0, 80),
+              status: 'active',
+              apiId: String(s.apiId || '').slice(0, 95),
+              groupName: String(s.groupName || targetCat).slice(0, 195),
+              deliveryTime: String(s.deliveryTime || '').slice(0, 95),
+              provider: providerTag.slice(0, 48),
+              customFields: groupFields,
+            },
+            { merge: true }
+          );
+        }
+        await batch.commit();
+      }
+
+      const toUnpublish = existingPublished.filter((s) => !selectedIdsSet.has(s.id));
+      let unpublishedCount = 0;
+      if (toUnpublish.length > 0) {
+        unpublishedCount = await deleteFirestoreServicesAndEmptyCategories(toUnpublish);
+      }
+
       setCustomApiNotice({
         type: 'success',
-        message: `تم جلب ${fetched.length} خدمة ضمن ${distinctGroups} مجموعة للمراجعة فقط (لم يتم نشرها للعملاء بعد). قم بتصفية المجموعات، وتعيين البند لكل مجموعة، واختيار الخدمات المطلوبة ثم اضغط نشر.`,
+        message:
+          selectedList.length > 0
+            ? `تمت إضافة ونشر ${selectedList.length} خدمة مختارة للمستخدمين موزعة على ${uniqueTargetCategories.length} بند بالقوالب المحددة بنسبة ربح (+${addedApiPublishMargin}%)${
+                unpublishedCount > 0 ? `، وتمت إزالة ${unpublishedCount} خدمة غير محددة` : ''
+              }.`
+            : `تم إلغاء نشر وإزالة ${unpublishedCount} خدمة من هذا الـ API من واجهة المستخدمين.`,
       });
     } catch (err: any) {
       setCustomApiNotice({
         type: 'error',
-        message: err?.message || 'حدث خطأ أثناء الاتصال بمصدر الـ API.',
+        message: err?.message || 'حدث خطأ أثناء نشر الخدمات المختارة للمستخدمين.',
       });
+      if (isFirestorePermissionError(err)) {
+        handleFirestoreError(err, OperationType.WRITE, 'services');
+      }
     } finally {
-      setSavingCustomApi(false);
+      setPublishingAddedApiServices(false);
+    }
+  };
+
+  const unpublishAddedApiServices = async (targetServices: GsmService[]) => {
+    if (!user || user.role !== 'admin' || targetServices.length === 0) return;
+    const targetIds = new Set(targetServices.map((s) => s.id));
+    const matchedSaved = services.filter((s) => targetIds.has(s.id));
+    if (matchedSaved.length === 0) return;
+
+    setUnpublishingAddedApiServices(true);
+    setCustomApiNotice(null);
+    try {
+      const deletedCount = await deleteFirestoreServicesAndEmptyCategories(matchedSaved);
+      setAddedApiSelectedMap((prev) => {
+        const next = { ...prev };
+        matchedSaved.forEach((s) => {
+          delete next[s.id];
+        });
+        return next;
+      });
+      setCustomApiNotice({
+        type: 'success',
+        message:
+          deletedCount === 1
+            ? `تم حذف وإزالة خدمة "${matchedSaved[0].name}" من المتجر بحيث لم تعد تظهر للمستخدمين.`
+            : `تم حذف وإزالة ${deletedCount} خدمة من المتجر بحيث لم تعد تظهر للمستخدمين.`,
+      });
+    } catch (err: any) {
+      setCustomApiNotice({
+        type: 'error',
+        message: err?.message || 'حدث خطأ أثناء حذف الخدمة المنشورة من المتجر.',
+      });
+      if (isFirestorePermissionError(err)) {
+        handleFirestoreError(err, OperationType.DELETE, 'services');
+      }
+    } finally {
+      setUnpublishingAddedApiServices(false);
     }
   };
 
@@ -1647,7 +2127,7 @@ export default function App() {
     try {
       const headers = await getAuthHeaders();
       const margin = marginOverride ?? src.profitMargin;
-      const res = await fetch(`/api/admin/custom-apis/${encodeURIComponent(src.id)}/services?margin=${margin}`, {
+      const res = await apiFetch(`/api/admin/custom-apis/${encodeURIComponent(src.id)}/services?margin=${margin}`, {
         headers,
       });
       const data = await parseJsonResponse(res);
@@ -1774,7 +2254,7 @@ export default function App() {
       // 1. Persist updated margin on server source if changed
       if (customApiWorkbenchMargin !== previewCustomApiSource.profitMargin) {
         const headers = await getAuthHeaders();
-        await fetch(`/api/admin/custom-apis/${encodeURIComponent(previewCustomApiSource.id)}`, {
+        await apiFetch(`/api/admin/custom-apis/${encodeURIComponent(previewCustomApiSource.id)}`, {
           method: 'PATCH',
           headers,
           body: JSON.stringify({ profitMargin: customApiWorkbenchMargin }),
@@ -1880,7 +2360,7 @@ export default function App() {
     try {
       const headers = await getAuthHeaders();
       const margin = marginOverride ?? src.profitMargin;
-      const res = await fetch(`/api/admin/custom-apis/${encodeURIComponent(src.id)}/services?margin=${margin}`, {
+      const res = await apiFetch(`/api/admin/custom-apis/${encodeURIComponent(src.id)}/services?margin=${margin}`, {
         headers,
       });
       const data = await parseJsonResponse(res);
@@ -1952,7 +2432,7 @@ export default function App() {
     setCustomApiNotice(null);
     try {
       const headers = await getAuthHeaders();
-      await fetch(`/api/admin/custom-apis/${encodeURIComponent(src.id)}`, {
+      await apiFetch(`/api/admin/custom-apis/${encodeURIComponent(src.id)}`, {
         method: 'DELETE',
         headers,
       });
@@ -1970,6 +2450,14 @@ export default function App() {
       const deletedCount = await deleteFirestoreServicesAndEmptyCategories(Array.from(matchedMap.values()));
 
       setCustomApiSourcesList((prev) => prev.filter((item) => item.id !== src.id));
+      setAddedApiServicesCache((prev) => {
+        const next = { ...prev };
+        delete next[src.id];
+        return next;
+      });
+      if (selectedAddedApiId === src.id) {
+        setSelectedAddedApiId(null);
+      }
       if (previewCustomApiSource?.id === src.id) {
         setPreviewCustomApiSource(null);
         setPreviewCustomApiServices([]);
@@ -2686,7 +3174,7 @@ export default function App() {
 
       // 4. Call server API to process
       const authHeaders = await getAuthHeaders();
-      const response = await fetch('/api/gsm/process', {
+      const response = await apiFetch('/api/gsm/process', {
         method: 'POST',
         headers: authHeaders,
         body: JSON.stringify({
@@ -3118,6 +3606,32 @@ export default function App() {
         purgeProviderServices={purgeProviderServices}
         handleBulkDeleteServices={handleBulkDeleteServices}
         bulkDeletingServices={bulkDeletingServices}
+        selectedAddedApiId={selectedAddedApiId}
+        setSelectedAddedApiId={setSelectedAddedApiId}
+        addedApiServicesCache={addedApiServicesCache}
+        loadingAddedApiId={loadingAddedApiId}
+        addedApiError={addedApiError}
+        selectAddedApiSource={selectAddedApiSource}
+        addNewApiModalOpen={addNewApiModalOpen}
+        setAddNewApiModalOpen={setAddNewApiModalOpen}
+        addNewApiModalError={addNewApiModalError}
+        setAddNewApiModalError={setAddNewApiModalError}
+        saveNewApiFromModal={saveNewApiFromModal}
+        addedApiSelectedMap={addedApiSelectedMap}
+        toggleAddedApiServiceSelection={toggleAddedApiServiceSelection}
+        setAddedApiServicesBatchSelection={setAddedApiServicesBatchSelection}
+        clearAllAddedApiSelection={clearAllAddedApiSelection}
+        addedApiGroupTargetMap={addedApiGroupTargetMap}
+        setAddedApiGroupTarget={setAddedApiGroupTarget}
+        addedApiGroupFieldsMap={addedApiGroupFieldsMap}
+        setAddedApiGroupFields={setAddedApiGroupFields}
+        applyAddedApiFieldsToAllGroups={applyAddedApiFieldsToAllGroups}
+        addedApiPublishMargin={addedApiPublishMargin}
+        setAddedApiPublishMargin={setAddedApiPublishMargin}
+        publishingAddedApiServices={publishingAddedApiServices}
+        publishSelectedAddedApiServices={publishSelectedAddedApiServices}
+        unpublishingAddedApiServices={unpublishingAddedApiServices}
+        unpublishAddedApiServices={unpublishAddedApiServices}
         liveDhruServices={liveDhruServices}
         loadingDhru={loadingDhru}
         dhruStatus={dhruStatus}
@@ -3175,6 +3689,58 @@ export default function App() {
         setRefundOnFail={setRefundOnFail}
         updatingOrder={updatingOrder}
         handleAdminUpdateOrder={handleAdminUpdateOrder}
+      />
+    );
+  }
+
+  if (isAndroidAppRoute) {
+    return (
+      <AndroidAppShell
+        lang={lang}
+        setLang={setLang}
+        t={t}
+        isRtl={isRtl}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        user={user}
+        orders={orders}
+        deposits={deposits}
+        catalogServices={catalogServices}
+        publicCustomCategories={publicCustomCategories}
+        resolveEffectiveOrderFields={resolveEffectiveOrderFields}
+        placeOrder={placeOrder}
+        handleDepositRequest={handleDepositRequest}
+        depositAmount={depositAmount}
+        setDepositAmount={setDepositAmount}
+        activeDepositMethod={activeDepositMethod}
+        setActiveDepositMethod={setActiveDepositMethod}
+        submittingDeposit={submittingDeposit}
+        depositSubmitted={depositSubmitted}
+        setDepositSubmitted={setDepositSubmitted}
+        lastDepositSummary={lastDepositSummary}
+        regForm={regForm}
+        setRegForm={setRegForm}
+        countryDialCodes={COUNTRY_DIAL_CODES}
+        authError={authError}
+        setAuthError={setAuthError}
+        authBusy={authBusy}
+        handleLoginEmail={handleLoginEmail}
+        handleRegister={handleRegister}
+        handleGoogleSignIn={handleGoogleSignIn}
+        handlePasswordReset={handlePasswordReset}
+        forgotPasswordOpen={forgotPasswordOpen}
+        setForgotPasswordOpen={setForgotPasswordOpen}
+        resetPasswordSuccess={resetPasswordSuccess}
+        setResetPasswordSuccess={setResetPasswordSuccess}
+        pendingVerifyEmail={pendingVerifyEmail}
+        checkingVerifyEmail={checkingVerifyEmail}
+        resendingVerifyEmail={resendingVerifyEmail}
+        verifyStatusNotice={verifyStatusNotice}
+        verifyErrorNotice={verifyErrorNotice}
+        handleCheckEmailVerification={handleCheckEmailVerification}
+        handleResendVerificationEmail={handleResendVerificationEmail}
+        handleLogout={handleLogout}
+        onNavigateToWebsite={() => navigateToStorefront(user ? 'dashboard' : 'hero')}
       />
     );
   }
@@ -3251,6 +3817,7 @@ export default function App() {
                   <SidebarLink icon={<History className="w-4 h-4"/>} label={t.nav.orderHistory} active={view === 'orders'} onClick={() => setView('orders')} />
                   <SidebarLink icon={<Coins className="w-4 h-4"/>} label={t.nav.depositCredits} active={view === 'deposit'} onClick={() => setView('deposit')} />
                   <SidebarLink icon={<UserIcon className="w-4 h-4"/>} label={t.nav.myProfile} active={view === 'profile'} onClick={() => setView('profile')} />
+                  <SidebarLink icon={<Smartphone className="w-4 h-4"/>} label={t.appMode.openAppBtn} onClick={navigateToAndroidApp} />
                 </div>
               </div>
             </div>
@@ -3386,6 +3953,7 @@ export default function App() {
                       <SidebarLink icon={<History className="w-4 h-4"/>} label={t.nav.orderHistory} active={view === 'orders'} onClick={() => { setView('orders'); setMobileMenuOpen(false); }} />
                       <SidebarLink icon={<UserIcon className="w-4 h-4"/>} label={t.nav.myProfile} active={view === 'profile'} onClick={() => { setView('profile'); setMobileMenuOpen(false); }} />
                       <SidebarLink icon={<Coins className="w-4 h-4"/>} label={t.nav.depositCredits} active={view === 'deposit'} onClick={() => { setView('deposit'); setMobileMenuOpen(false); }} />
+                      <SidebarLink icon={<Smartphone className="w-4 h-4"/>} label={t.appMode.openAppBtn} onClick={navigateToAndroidApp} />
                     </div>
                     <div className="pt-4 border-t border-[var(--gsm-border)]">
                       <button
@@ -3413,6 +3981,7 @@ export default function App() {
                           onClick={() => openServicesView(cat.name)}
                         />
                       ))}
+                      <SidebarLink icon={<Smartphone className="w-4 h-4"/>} label={t.appMode.openAppBtn} onClick={navigateToAndroidApp} />
                     </div>
                     <div className="pt-4 border-t border-[var(--gsm-border)] space-y-2.5">
                       <button
@@ -3437,6 +4006,7 @@ export default function App() {
       </AnimatePresence>
 
       <div className="flex-1 flex flex-col min-h-screen min-w-0 w-full overflow-x-clip">
+        <OfflineIndicatorBanner text={t.appMode.offlineBanner} />
         {/* Scroll-Reactive Top Bar (matches kafill.com .mil-top-panel) */}
         <nav
           className={`sticky top-0 z-50 w-full overflow-x-clip transition-all duration-300 border-b ${
@@ -3476,26 +4046,27 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="hidden xl:flex items-center gap-5 text-sm font-bold text-[var(--gsm-ink-sec)] min-w-0">
+              <div className="hidden xl:flex flex-1 justify-center items-center gap-4 2xl:gap-5 text-sm font-bold text-[var(--gsm-ink-sec)] min-w-0 overflow-hidden px-2">
                 {user ? (
-                  <div className="flex items-center gap-5">
-                    <button onClick={() => setView('dashboard')} className={`whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors ${view === 'dashboard' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.dashboard}</button>
-                    <button onClick={() => openServicesView('ALL')} className={`whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors ${view === 'services' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.services}</button>
-                    <button onClick={() => setView('orders')} className={`whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors ${view === 'orders' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.orders}</button>
-                    <button onClick={() => setView('deposit')} className={`whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors ${view === 'deposit' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.depositCredits}</button>
+                  <div className="flex items-center gap-4 2xl:gap-5 min-w-0">
+                    <button onClick={() => setView('dashboard')} className={`whitespace-nowrap shrink-0 hover:text-[var(--gsm-coral)] transition-colors ${view === 'dashboard' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.dashboard}</button>
+                    <button onClick={() => openServicesView('ALL')} className={`whitespace-nowrap shrink-0 hover:text-[var(--gsm-coral)] transition-colors ${view === 'services' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.services}</button>
+                    <button onClick={() => setView('orders')} className={`whitespace-nowrap shrink-0 hover:text-[var(--gsm-coral)] transition-colors ${view === 'orders' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.orders}</button>
+                    <button onClick={() => setView('deposit')} className={`whitespace-nowrap shrink-0 hover:text-[var(--gsm-coral)] transition-colors ${view === 'deposit' ? 'text-[var(--gsm-coral)]' : ''}`}>{t.nav.depositCredits}</button>
                   </div>
                 ) : (
                   <>
-                    <button onClick={() => openServicesView('ALL')} className="whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors">{t.nav.services}</button>
-                    <button onClick={() => openServicesView('IMEI_ALL')} className="whitespace-nowrap hover:text-[var(--gsm-teal)] transition-colors">{t.nav.imeiService}</button>
-                    <button onClick={() => openServicesView('Server')} className="whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors">{t.nav.serverServices}</button>
-                    <button onClick={() => openServicesView('Remote')} className="whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors">{t.nav.remoteService}</button>
-                    <button onClick={() => openServicesView('File')} className="whitespace-nowrap hover:text-[var(--gsm-teal)] transition-colors">{t.nav.fileServices}</button>
-                    {publicCustomCategories.slice(0, 3).map(cat => (
+                    <button onClick={() => openServicesView('ALL')} className="whitespace-nowrap shrink-0 hover:text-[var(--gsm-coral)] transition-colors">{t.nav.services}</button>
+                    <button onClick={() => openServicesView('IMEI_ALL')} className="whitespace-nowrap shrink-0 hover:text-[var(--gsm-teal)] transition-colors">{t.nav.imeiService}</button>
+                    <button onClick={() => openServicesView('Server')} className="whitespace-nowrap shrink-0 hover:text-[var(--gsm-coral)] transition-colors">{t.nav.serverServices}</button>
+                    <button onClick={() => openServicesView('Remote')} className="whitespace-nowrap shrink-0 hover:text-[var(--gsm-coral)] transition-colors">{t.nav.remoteService}</button>
+                    <button onClick={() => openServicesView('File')} className="whitespace-nowrap shrink-0 hover:text-[var(--gsm-teal)] transition-colors">{t.nav.fileServices}</button>
+                    {publicCustomCategories.slice(0, 2).map(cat => (
                       <button
                         key={cat.id}
                         onClick={() => openServicesView(cat.name)}
-                        className="whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors"
+                        title={cat.name}
+                        className="hidden 2xl:inline-block max-w-[140px] truncate whitespace-nowrap hover:text-[var(--gsm-coral)] transition-colors"
                       >
                         {cat.name}
                       </button>
@@ -3504,7 +4075,16 @@ export default function App() {
                 )}
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <div className="relative z-10 flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={navigateToAndroidApp}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1C6360]/15 dark:bg-[#1C6360]/30 border border-[#1C6360]/35 dark:border-[#A0CDCD]/30 hover:border-[#F27457]/60 text-xs font-bold text-[var(--gsm-teal)] transition-colors whitespace-nowrap"
+                >
+                  <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden md:inline">{t.appMode.openAppBtn}</span>
+                  <span className="md:hidden">{t.appMode.openAppShort}</span>
+                </button>
                 <button
                   type="button"
                   onClick={toggleTheme}
@@ -3545,7 +4125,7 @@ export default function App() {
                   <div className="flex items-center gap-1.5 sm:gap-2.5">
                     <button
                       onClick={() => setView('deposit')}
-                      className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 bg-[#1C6360]/15 dark:bg-[#1C6360]/30 border border-[#1C6360]/30 dark:border-[#A0CDCD]/30 rounded-xl hover:bg-[#1C6360]/12 dark:bg-[#1C6360]/25 dark:hover:bg-[#1C6360]/50 transition-colors whitespace-nowrap"
+                      className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 bg-[#1C6360]/15 dark:bg-[#1C6360]/30 border border-[#1C6360]/30 dark:border-[#A0CDCD]/30 rounded-xl hover:bg-[#1C6360]/25 dark:hover:bg-[#1C6360]/50 transition-colors whitespace-nowrap"
                     >
                       <Wallet className="w-4 h-4 text-[var(--gsm-teal)] shrink-0" />
                       <span className="font-bold text-[var(--gsm-ink)] font-mono tabular-nums text-xs sm:text-sm">{user.credits}</span>
@@ -3603,7 +4183,7 @@ export default function App() {
               className="space-y-16 lg:space-y-20 py-4 lg:py-8"
             >
               {/* Kafill-style Unboxed Atmospheric Hero Stage */}
-              <section className="relative -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-12 lg:-mt-16 px-4 sm:px-6 lg:px-8 pt-8 sm:pt-14 pb-4 lg:pb-8 kafill-hero-stage overflow-hidden">
+              <section className="relative -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8 px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 pb-4 lg:pb-8 kafill-hero-stage overflow-hidden">
                 {/* Soft radial coral & warm amber atmosphere fading seamlessly into #1B1717 */}
                 <div
                   aria-hidden="true"
@@ -3649,6 +4229,14 @@ export default function App() {
                         <Server className="w-4 h-4 text-[var(--gsm-teal)]" />
                         <span>{t.hero.ctaBrowse}</span>
                       </button>
+                      <button
+                        type="button"
+                        onClick={navigateToAndroidApp}
+                        className="text-[var(--gsm-teal)] hover:text-[var(--gsm-coral)] font-bold text-sm transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <Smartphone className="w-4 h-4" />
+                        <span>{t.appMode.openAppBtn}</span>
+                      </button>
                       {!user && (
                         <button
                           onClick={() => setView('login')}
@@ -3661,41 +4249,87 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Borderless, seamlessly blended Hero visual matching kafill.com */}
-                  <div className="relative w-full max-w-[560px] sm:max-w-[660px] lg:max-w-[740px] mx-auto mt-2 sm:mt-4">
-                    {/* Delicate hand-drawn coral curved arrow gesturing toward the smartphone */}
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 140 80"
-                      fill="none"
-                      className="hidden sm:block pointer-events-none absolute top-[44%] left-2 md:left-6 w-24 md:w-28 h-16 text-[var(--gsm-coral)]/55 z-20"
-                    >
-                      <path
-                        d="M12 18 C14 52, 42 56, 52 44 C60 34, 48 25, 44 35 C40 46, 68 56, 124 34"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                      />
-                      <path
-                        d="M111 27 L126 33 L116 47"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-
-                    <div className="kafill-hero-image-mask relative w-full aspect-[4/3] border-0 shadow-none bg-transparent">
-                      <KafillParallaxImage
-                        src={heroBlendedImg}
-                        alt={t.hero.heroImgAlt}
-                        fit="contain"
-                        className="w-full h-full bg-transparent"
-                      />
-                    </div>
-                  </div>
+                  {/* Interactive 3-Slide Services Showcase Slider */}
+                  <HeroShowcaseSlider
+                    t={t}
+                    isRtl={isRtl}
+                    onOpenImei={() => openServicesView('IMEI_ALL')}
+                    onOpenFrp={() =>
+                      openMatchingSpecialty(/frp|google|bypass|تخطي|قوقل|جوجل/i)
+                    }
+                    onOpenRentals={() =>
+                      openMatchingSpecialty(
+                        /rent|rental|tool|unlocktool|chimera|cheetah|dft|تاجير|تأجير|استئجار|استيجار|اداه|أداة|أدوات/i
+                      )
+                    }
+                  />
                 </div>
               </section>
+
+              {/* About Us Section ("من نحن") directly below Hero */}
+              <KafillReveal>
+                <section
+                  id="about-us"
+                  className="kafill-out-frame p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start text-start"
+                >
+                  <div className="lg:col-span-7 min-w-0 space-y-4">
+                    <div className="text-xs sm:text-sm font-bold text-[var(--gsm-coral)] flex items-center gap-2">
+                      <Info className="w-4 h-4 text-[var(--gsm-coral)] shrink-0" />
+                      <span>{t.hero.about.kicker}</span>
+                    </div>
+
+                    <h2 className="text-2xl sm:text-3xl font-black text-[var(--gsm-ink)] leading-tight text-balance">
+                      {t.hero.about.title}
+                    </h2>
+
+                    <p className="text-sm sm:text-base text-[var(--gsm-ink-sec)] leading-relaxed">
+                      {t.hero.about.p1}
+                    </p>
+                    <p className="text-sm sm:text-base text-[var(--gsm-ink-sec)] leading-relaxed">
+                      {t.hero.about.p2}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => openServicesView('ALL')}
+                        className="group kafill-btn-coral px-5 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <span>{t.hero.about.ctaServices}</span>
+                        <ChevronRight className="w-4 h-4 shrink-0 rtl:rotate-180 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                      </button>
+                      <a
+                        href="#support-footer"
+                        className="kafill-btn-ghost px-5 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap"
+                      >
+                        <MessageCircle className="w-4 h-4 text-[var(--gsm-teal)] shrink-0" />
+                        <span>{t.hero.about.ctaSupport}</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-5 min-w-0 bg-[var(--gsm-bg)] border border-[var(--gsm-border)] rounded-2xl p-5 sm:p-6 divide-y divide-[var(--gsm-border)]">
+                    {t.hero.about.pillars.map((pillar, idx) => (
+                      <div
+                        key={pillar.title}
+                        className={`${idx === 0 ? 'pb-4' : idx === t.hero.about.pillars.length - 1 ? 'pt-4' : 'py-4'} flex items-start gap-3.5`}
+                      >
+                        <span className="font-mono tabular-nums text-xs font-black text-[var(--gsm-coral)] mt-1 shrink-0">
+                          0{idx + 1}
+                        </span>
+                        <div className="min-w-0 space-y-1">
+                          <h3 className="text-sm sm:text-base font-extrabold text-[var(--gsm-ink)]">
+                            {pillar.title}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-[var(--gsm-ink-sec)] leading-relaxed">
+                            {pillar.desc}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </KafillReveal>
 
               {/* Animated Key Numbers Strip (kafill.com .mil-counter pattern) */}
               <KafillReveal>
@@ -3864,12 +4498,25 @@ export default function App() {
                       </div>
 
                       <div className="lg:col-span-5 min-w-0">
-                        <div className="rounded-2xl overflow-hidden border border-[#F2FAFA]/10 bg-[#1B1717] aspect-[4/3] shadow-xl">
-                          <KafillParallaxImage
-                            src="/src/assets/images/kafill_dev_studio_dark_1794928369221.jpg"
-                            alt={t.hero.specialties.devImgAlt}
-                            className="w-full h-full"
-                          />
+                        <div className="rounded-2xl border border-[var(--gsm-border)] bg-[var(--gsm-bg)] p-5 sm:p-6 divide-y divide-[var(--gsm-border)] text-start">
+                          {t.hero.specialties.devStatements.map((stmt, idx) => (
+                            <div
+                              key={stmt.title}
+                              className={`${idx === 0 ? 'pb-4' : idx === t.hero.specialties.devStatements.length - 1 ? 'pt-4' : 'py-4'} flex items-start gap-3.5`}
+                            >
+                              <span className="font-mono tabular-nums text-xs font-black text-[var(--gsm-coral)] mt-1 shrink-0">
+                                0{idx + 1}
+                              </span>
+                              <div className="min-w-0 space-y-1">
+                                <h4 className="text-sm sm:text-base font-extrabold text-[var(--gsm-ink)]">
+                                  {stmt.title}
+                                </h4>
+                                <p className="text-xs sm:text-sm text-[var(--gsm-ink-sec)] leading-relaxed">
+                                  {stmt.text}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -3879,12 +4526,25 @@ export default function App() {
                   <KafillReveal>
                     <div className="kafill-featured-frame p-5 sm:p-6 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
                       <div className="lg:col-span-5 min-w-0 order-2 lg:order-1">
-                        <div className="rounded-2xl overflow-hidden border border-[#F2FAFA]/15 bg-[#1B1717] aspect-[4/3] shadow-xl">
-                          <KafillParallaxImage
-                            src="/src/assets/images/kafill_social_vault_dark_1794928371625.jpg"
-                            alt={t.hero.specialties.socialImgAlt}
-                            className="w-full h-full"
-                          />
+                        <div className="rounded-2xl border border-[#A0CDCD]/25 bg-[#154A48]/55 p-5 sm:p-6 divide-y divide-[#F2FAFA]/15 text-start">
+                          {t.hero.specialties.socialStatements.map((stmt, idx) => (
+                            <div
+                              key={stmt.title}
+                              className={`${idx === 0 ? 'pb-4' : idx === t.hero.specialties.socialStatements.length - 1 ? 'pt-4' : 'py-4'} flex items-start gap-3.5`}
+                            >
+                              <span className="font-mono tabular-nums text-xs font-black text-[#F27457] mt-1 shrink-0">
+                                0{idx + 1}
+                              </span>
+                              <div className="min-w-0 space-y-1">
+                                <h4 className="text-sm sm:text-base font-extrabold text-[#F2FAFA]">
+                                  {stmt.title}
+                                </h4>
+                                <p className="text-xs sm:text-sm text-[#F2FAFA]/80 leading-relaxed">
+                                  {stmt.text}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
 
@@ -5217,18 +5877,181 @@ export default function App() {
         </AnimatePresence>
       </main>
 
-      {/* Kafill-style Charcoal Footer */}
-      <footer className="mt-20 border-t border-[var(--gsm-border)] py-12 bg-[var(--gsm-surface)]">
-        <div className="max-w-7xl mx-auto px-4 text-center space-y-6">
-          <div className="flex justify-center gap-8 sm:gap-12 items-center flex-wrap text-[var(--gsm-ink-muted)]">
-            {['SAMSUNG', 'APPLE', 'XIAOMI', 'HUAWEI', 'GOOGLE'].map((b) => (
-              <span key={b} className="font-black text-base sm:text-lg tracking-[0.2em] hover:text-[var(--gsm-ink)] transition-colors">
-                {b}
-              </span>
-            ))}
+      {/* Footer with Direct WhatsApp & Telegram Support Contact */}
+      <footer id="support-footer" className="mt-20 border-t border-[var(--gsm-border)] bg-[var(--gsm-surface)] py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 text-start">
+            {/* Brand Summary */}
+            <div className="md:col-span-5 space-y-3 min-w-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#F27457]/15 border border-[#F27457]/35 flex items-center justify-center shrink-0">
+                  <Smartphone className="w-4 h-4 text-[var(--gsm-coral)]" />
+                </div>
+                <span className="text-lg font-black tracking-tight text-[var(--gsm-ink)]">
+                  GSM Elite Hub
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-[var(--gsm-ink-sec)] leading-relaxed max-w-md">
+                {t.footer.aboutText}
+              </p>
+            </div>
+
+            {/* Quick Navigation Links */}
+            <div className="md:col-span-3 space-y-3 min-w-0">
+              <h3 className="text-sm font-black text-[var(--gsm-ink)]">
+                {t.footer.quickLinksTitle}
+              </h3>
+              <ul className="space-y-2 text-xs sm:text-sm font-semibold text-[var(--gsm-ink-sec)]">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setView('hero');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="hover:text-[var(--gsm-coral)] transition-colors"
+                  >
+                    {t.footer.linkHome}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setView('hero');
+                      setTimeout(() => {
+                        document.getElementById('about-us')?.scrollIntoView({ behavior: 'smooth' });
+                      }, 80);
+                    }}
+                    className="hover:text-[var(--gsm-coral)] transition-colors"
+                  >
+                    {t.footer.linkAbout}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openServicesView('ALL')}
+                    className="hover:text-[var(--gsm-coral)] transition-colors"
+                  >
+                    {t.footer.linkServices}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setView(user ? 'dashboard' : 'register');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="hover:text-[var(--gsm-coral)] transition-colors"
+                  >
+                    {user ? t.footer.linkDashboard : t.footer.linkRegister}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={navigateToAndroidApp}
+                    className="inline-flex items-center gap-1.5 text-[var(--gsm-teal)] hover:text-[var(--gsm-coral)] transition-colors"
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span>{t.appMode.openAppBtn}</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Support Contact (WhatsApp & Telegram +967773266532 & +967772654542) */}
+            <div className="md:col-span-4 space-y-3 min-w-0">
+              <h3 className="text-sm font-black text-[var(--gsm-ink)]">
+                {t.footer.supportTitle}
+              </h3>
+              <p className="text-xs sm:text-sm text-[var(--gsm-ink-sec)] leading-relaxed">
+                {t.footer.supportDesc}
+              </p>
+
+              <div className="space-y-2.5">
+                {[
+                  {
+                    id: 'footer-support' as const,
+                    display: '+967773266532',
+                    wa: 'https://wa.me/967773266532',
+                    tg: 'https://t.me/+967773266532',
+                  },
+                  {
+                    id: 'footer-support-2' as const,
+                    display: '+967772654542',
+                    wa: 'https://wa.me/967772654542',
+                    tg: 'https://t.me/+967772654542',
+                  },
+                ].map((contact) => (
+                  <div
+                    key={contact.id}
+                    className="p-3 rounded-xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[11px] font-bold text-[var(--gsm-ink-muted)] shrink-0">
+                        {t.footer.supportPhoneLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(contact.display);
+                          setCopiedWallet(contact.id);
+                          setTimeout(() => setCopiedWallet(null), 2000);
+                        }}
+                        dir="ltr"
+                        className="inline-flex items-center gap-1.5 text-sm font-black font-mono tabular-nums text-[var(--gsm-ink)] hover:text-[var(--gsm-coral)] transition-colors"
+                      >
+                        <span>{contact.display}</span>
+                        {copiedWallet === contact.id ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5 text-[var(--gsm-ink-muted)]" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <a
+                        href={contact.wa}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-[#1C6360] hover:bg-[#224D50] border border-[#A0CDCD]/30 text-[#F2FAFA] font-bold text-xs transition-colors whitespace-nowrap"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">{t.footer.whatsappSupport}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                      <a
+                        href={contact.tg}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg bg-[var(--gsm-surface)] hover:border-[#F27457]/60 border border-[var(--gsm-border)] text-[var(--gsm-ink)] font-bold text-xs transition-colors whitespace-nowrap"
+                      >
+                        <Send className="w-3.5 h-3.5 text-[var(--gsm-teal)] shrink-0" />
+                        <span className="truncate">{t.footer.telegramSupport}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="text-[var(--gsm-ink-muted)] text-xs font-bold tracking-wider">
-            {t.footer.copyright}
+
+          <div className="pt-6 border-t border-[var(--gsm-border)] flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-start">
+            <div className="flex justify-center gap-6 items-center flex-wrap text-[var(--gsm-ink-muted)]">
+              {['SAMSUNG', 'APPLE', 'XIAOMI', 'HUAWEI', 'GOOGLE'].map((b) => (
+                <span key={b} className="font-black text-xs tracking-[0.2em] hover:text-[var(--gsm-ink)] transition-colors">
+                  {b}
+                </span>
+              ))}
+            </div>
+            <div className="text-[var(--gsm-ink-muted)] text-xs font-bold tracking-wider">
+              {t.footer.copyright}
+            </div>
           </div>
         </div>
       </footer>
@@ -5507,6 +6330,307 @@ function OrderModal({
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+function HeroShowcaseSlider({
+  t,
+  isRtl,
+  onOpenImei,
+  onOpenFrp,
+  onOpenRentals,
+}: {
+  t: TranslationDict;
+  isRtl: boolean;
+  onOpenImei: () => void;
+  onOpenFrp: () => void;
+  onOpenRentals: () => void;
+}) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const slideCount = 3;
+
+  useEffect(() => {
+    if (isPaused) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slideCount);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [isPaused]);
+
+  const handlePrev = () => setActiveIndex((prev) => (prev - 1 + slideCount) % slideCount);
+  const handleNext = () => setActiveIndex((prev) => (prev + 1) % slideCount);
+
+  const tabMeta = [
+    {
+      index: 0,
+      label: t.hero.slider.imeiUnlock.tabLabel,
+      icon: <Unlock className="w-3.5 h-3.5 shrink-0" />,
+    },
+    {
+      index: 1,
+      label: t.hero.slider.frpBypass.tabLabel,
+      icon: <ShieldCheck className="w-3.5 h-3.5 shrink-0" />,
+    },
+    {
+      index: 2,
+      label: t.hero.slider.toolRental.tabLabel,
+      icon: <Wrench className="w-3.5 h-3.5 shrink-0" />,
+    },
+  ];
+
+  return (
+    <div
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocusCapture={() => setIsPaused(true)}
+      onBlurCapture={() => setIsPaused(false)}
+      className="w-full max-w-5xl mx-auto mt-8 sm:mt-10 min-w-0"
+    >
+      {/* Top Segmented Slide Tabs */}
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
+        {tabMeta.map((tab) => {
+          const isActive = activeIndex === tab.index;
+          return (
+            <button
+              key={tab.index}
+              type="button"
+              onClick={() => setActiveIndex(tab.index)}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-all border whitespace-nowrap ${
+                isActive
+                  ? 'bg-[#F27457] text-[#1B1717] border-[#F27457] shadow-md shadow-[#F27457]/20'
+                  : 'bg-[var(--gsm-surface)] text-[var(--gsm-ink-sec)] border-[var(--gsm-border)] hover:text-[var(--gsm-ink)] hover:border-[var(--gsm-border-strong)]'
+              }`}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Main Slider Stage */}
+      <div className="kafill-out-frame p-5 sm:p-8 lg:p-9 text-start relative overflow-hidden">
+        <AnimatePresence mode="wait">
+          {activeIndex === 0 && (
+            <motion.div
+              key="slide-imei"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0, 0, 0.3642, 1] }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
+            >
+              <div className="lg:col-span-7 space-y-4 min-w-0">
+                <div className="text-xs sm:text-sm font-bold text-[var(--gsm-coral)] flex items-center gap-2">
+                  <Unlock className="w-4 h-4 shrink-0" />
+                  <span>{t.hero.slider.imeiUnlock.kicker}</span>
+                </div>
+                <h2 className="text-xl sm:text-3xl font-black text-[var(--gsm-ink)] leading-snug text-balance">
+                  {t.hero.slider.imeiUnlock.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[var(--gsm-ink-sec)] leading-relaxed">
+                  {t.hero.slider.imeiUnlock.desc}
+                </p>
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={onOpenImei}
+                    className="group kafill-btn-coral px-5 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <span>{t.hero.slider.imeiUnlock.cta}</span>
+                    <ChevronRight className="w-4 h-4 shrink-0 rtl:rotate-180 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 min-w-0 rounded-2xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] p-5 space-y-4">
+                <div className="divide-y divide-[var(--gsm-border)]">
+                  {t.hero.slider.imeiUnlock.highlights.map((hl, idx) => (
+                    <div
+                      key={hl}
+                      className={`${idx === 0 ? 'pb-3' : idx === t.hero.slider.imeiUnlock.highlights.length - 1 ? 'pt-3' : 'py-3'} flex items-start gap-3`}
+                    >
+                      <span className="font-mono tabular-nums text-xs font-black text-[var(--gsm-teal)] mt-0.5 shrink-0">
+                        0{idx + 1}
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-[var(--gsm-ink)] leading-relaxed">
+                        {hl}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-3 border-t border-[var(--gsm-border)] text-xs font-bold text-[var(--gsm-ink-muted)] font-mono">
+                  {t.hero.slider.imeiUnlock.brandsLabel}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {activeIndex === 1 && (
+            <motion.div
+              key="slide-frp"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0, 0, 0.3642, 1] }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center"
+            >
+              <div className="lg:col-span-7 space-y-4 min-w-0">
+                <div className="text-xs sm:text-sm font-bold text-[var(--gsm-teal)] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>{t.hero.slider.frpBypass.kicker}</span>
+                </div>
+                <h2 className="text-xl sm:text-3xl font-black text-[var(--gsm-ink)] leading-snug text-balance">
+                  {t.hero.slider.frpBypass.title}
+                </h2>
+                <p className="text-sm sm:text-base text-[var(--gsm-ink-sec)] leading-relaxed">
+                  {t.hero.slider.frpBypass.desc}
+                </p>
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={onOpenFrp}
+                    className="group kafill-btn-coral px-5 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <span>{t.hero.slider.frpBypass.cta}</span>
+                    <ChevronRight className="w-4 h-4 shrink-0 rtl:rotate-180 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 min-w-0 rounded-2xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] p-5 space-y-4">
+                <div className="divide-y divide-[var(--gsm-border)]">
+                  {t.hero.slider.frpBypass.highlights.map((hl, idx) => (
+                    <div
+                      key={hl}
+                      className={`${idx === 0 ? 'pb-3' : idx === t.hero.slider.frpBypass.highlights.length - 1 ? 'pt-3' : 'py-3'} flex items-start gap-3`}
+                    >
+                      <span className="font-mono tabular-nums text-xs font-black text-[var(--gsm-coral)] mt-0.5 shrink-0">
+                        0{idx + 1}
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-[var(--gsm-ink)] leading-relaxed">
+                        {hl}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="pt-3 border-t border-[var(--gsm-border)] text-xs font-bold text-[var(--gsm-ink-muted)] font-mono">
+                  {t.hero.slider.frpBypass.brandsLabel}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {activeIndex === 2 && (
+            <motion.div
+              key="slide-rentals"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0, 0, 0.3642, 1] }}
+              className="space-y-5"
+            >
+              <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div className="space-y-2 max-w-2xl min-w-0">
+                  <div className="text-xs sm:text-sm font-bold text-[var(--gsm-coral)] flex items-center gap-2">
+                    <Wrench className="w-4 h-4 shrink-0" />
+                    <span>{t.hero.slider.toolRental.kicker}</span>
+                  </div>
+                  <h2 className="text-xl sm:text-3xl font-black text-[var(--gsm-ink)] leading-snug text-balance">
+                    {t.hero.slider.toolRental.title}
+                  </h2>
+                  <p className="text-sm sm:text-base text-[var(--gsm-ink-sec)] leading-relaxed">
+                    {t.hero.slider.toolRental.desc}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={onOpenRentals}
+                  className="group kafill-btn-coral px-5 py-2.5 text-sm inline-flex items-center gap-2 whitespace-nowrap self-start lg:self-end shrink-0"
+                >
+                  <span>{t.hero.slider.toolRental.cta}</span>
+                  <ChevronRight className="w-4 h-4 shrink-0 rtl:rotate-180 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                </button>
+              </div>
+
+              {/* 3 Featured Popular GSM Tools */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                {t.hero.slider.toolRental.tools.map((tool, idx) => (
+                  <button
+                    key={tool.name}
+                    type="button"
+                    onClick={onOpenRentals}
+                    className="rounded-2xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] hover:border-[#F27457]/60 p-4 text-start transition-colors flex flex-col justify-between gap-2.5 min-w-0"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-base font-black text-[var(--gsm-ink)] truncate">
+                        {tool.name}
+                      </span>
+                      <span className="font-mono tabular-nums text-xs font-bold text-[var(--gsm-coral)] shrink-0">
+                        0{idx + 1}
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[var(--gsm-ink-sec)] leading-relaxed">
+                      {tool.desc}
+                    </p>
+                    <div className="pt-2 border-t border-[var(--gsm-border)] text-xs font-bold text-[var(--gsm-teal)]">
+                      {tool.duration}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Bottom Slider Controls & Progress Indicators */}
+        <div className="mt-6 pt-4 border-t border-[var(--gsm-border)] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            {[0, 1, 2].map((idx) => (
+              <button
+                key={idx}
+                type="button"
+                aria-label={`${idx + 1} / ${slideCount}`}
+                onClick={() => setActiveIndex(idx)}
+                className={`h-2 rounded-full transition-all duration-200 ${
+                  activeIndex === idx
+                    ? 'w-8 bg-[#F27457]'
+                    : 'w-2.5 bg-[var(--gsm-border-strong)] hover:bg-[var(--gsm-ink-muted)]'
+                }`}
+              />
+            ))}
+            <span className="ms-2 text-xs font-mono tabular-nums font-bold text-[var(--gsm-ink-muted)]">
+              0{activeIndex + 1} / 0{slideCount}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              aria-label={t.hero.slider.prevAria}
+              onClick={handlePrev}
+              className="w-10 h-10 rounded-xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] hover:border-[#F27457]/60 text-[var(--gsm-ink)] flex items-center justify-center transition-colors"
+            >
+              {isRtl ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              aria-label={t.hero.slider.nextAria}
+              onClick={handleNext}
+              className="w-10 h-10 rounded-xl bg-[var(--gsm-bg)] border border-[var(--gsm-border)] hover:border-[#F27457]/60 text-[var(--gsm-ink)] flex items-center justify-center transition-colors"
+            >
+              {isRtl ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

@@ -80,6 +80,52 @@ export interface TranslationDict {
     ctaBrowse: string;
     ctaLogin: string;
     heroImgAlt: string;
+    slider: {
+      prevAria: string;
+      nextAria: string;
+      imeiUnlock: {
+        tabLabel: string;
+        kicker: string;
+        title: string;
+        desc: string;
+        highlights: string[];
+        brandsLabel: string;
+        cta: string;
+      };
+      frpBypass: {
+        tabLabel: string;
+        kicker: string;
+        title: string;
+        desc: string;
+        highlights: string[];
+        brandsLabel: string;
+        cta: string;
+      };
+      toolRental: {
+        tabLabel: string;
+        kicker: string;
+        title: string;
+        desc: string;
+        cta: string;
+        tools: Array<{
+          name: string;
+          duration: string;
+          desc: string;
+        }>;
+      };
+    };
+    about: {
+      kicker: string;
+      title: string;
+      p1: string;
+      p2: string;
+      ctaServices: string;
+      ctaSupport: string;
+      pillars: Array<{
+        title: string;
+        desc: string;
+      }>;
+    };
     categories: {
       remoteTitle: string;
       remoteDesc: string;
@@ -110,12 +156,14 @@ export interface TranslationDict {
       devDesc: string;
       devImgAlt: string;
       devFeatures: string[];
+      devStatements: Array<{ title: string; text: string }>;
       devCta: string;
       socialKicker: string;
       socialTitle: string;
       socialDesc: string;
       socialImgAlt: string;
       socialPlatforms: string[];
+      socialStatements: Array<{ title: string; text: string }>;
       socialCta: string;
       secondaryCta: string;
     };
@@ -512,9 +560,117 @@ export interface TranslationDict {
     customFieldsOptionalToggle: string;
     customFieldsPickGroupHint: string;
     colOrderInputs: string;
+    tabAddedApis: string;
+    addedApisTitle: string;
+    addedApisSubtitle: string;
+    addNewApiBtn: string;
+    addNewApiModalTitle: string;
+    addNewApiModalSubtitle: string;
+    apiCompanyNameLabel: string;
+    apiCompanyNamePlaceholder: string;
+    apiSourceNameLabel: string;
+    saveApiBtn: string;
+    savingApiBtn: string;
+    addedApisListTitle: string;
+    addedApisListCount: (count: number) => string;
+    addedApisEmptyTitle: string;
+    addedApisEmptyDesc: string;
+    selectApiPromptTitle: string;
+    selectApiPromptDesc: string;
+    apiCompanyLabel: string;
+    apiServicesTableTitle: string;
+    apiRefreshServicesBtn: string;
+    apiOpenInWorkbenchBtn: string;
+    apiGroupFilterAll: string;
+    apiColId: string;
+    apiColService: string;
+    apiColGroup: string;
+    apiColDelivery: string;
+    apiColBasePrice: string;
+    apiColSellPrice: string;
+    apiColPublishState: string;
+    apiStatusPublished: string;
+    apiStatusNotPublished: string;
+    apiSearchServicesPlaceholder: string;
+    apiServicesLoading: string;
+    apiPrimaryDhruBadge: string;
+    apiShowMoreServices: (remaining: number) => string;
+    apiSaveSuccessMsg: (company: string, count: number) => string;
+    apiTemplateColHeader: string;
+    apiSelectedGroupsTemplatesTitle: string;
+    apiSelectedGroupsTemplatesDesc: string;
+    apiTemplateCustomOption: string;
+    apiCustomizeFieldsBtn: string;
+    apiNoGroupSelectedForPublish: string;
+    apiUnpublishDeleteBtn: string;
+    apiUnpublishSelectedBtn: (count: number) => string;
+    apiUnpublishingBtn: string;
   };
   footer: {
+    aboutText: string;
+    quickLinksTitle: string;
+    linkHome: string;
+    linkAbout: string;
+    linkServices: string;
+    linkRegister: string;
+    linkDashboard: string;
+    supportTitle: string;
+    supportDesc: string;
+    supportPhoneLabel: string;
+    whatsappSupport: string;
+    telegramSupport: string;
     copyright: string;
+  };
+  appMode: {
+    openAppBtn: string;
+    openAppShort: string;
+    installAppBtn: string;
+    installAppShort: string;
+    installedBadge: string;
+    backToWeb: string;
+    offlineBanner: string;
+    tabHome: string;
+    tabServices: string;
+    tabOrders: string;
+    tabWallet: string;
+    tabAccount: string;
+    heroGreeting: string;
+    guestHeadline: string;
+    guestSubtitle: string;
+    signInNow: string;
+    createAccountNow: string;
+    walletPassTitle: string;
+    quickLaunchersTitle: string;
+    launcherImei: string;
+    launcherImeiSub: string;
+    launcherFrp: string;
+    launcherFrpSub: string;
+    launcherRentals: string;
+    launcherRentalsSub: string;
+    launcherRemote: string;
+    launcherRemoteSub: string;
+    featuredTitle: string;
+    featuredSeeAll: string;
+    supportStripTitle: string;
+    supportStripSub: string;
+    activeOrdersCount: (count: number) => string;
+    allOrdersFilter: string;
+    orderSubmittedToast: string;
+    orderInsufficientBalance: string;
+    goToWalletToTopUp: string;
+    orderSheetTitle: string;
+    installGuideTitle: string;
+    installGuideSubtitle: string;
+    installGuideAndroidStep1: string;
+    installGuideAndroidStep2: string;
+    installGuideAndroidStep3: string;
+    installGuideIosStep1: string;
+    installGuideIosStep2: string;
+    installGuideDesktopHint: string;
+    copyAppLink: string;
+    appPreferencesTitle: string;
+    noFeaturedYet: string;
+    refreshBtn: string;
   };
 }
 
@@ -586,6 +742,82 @@ export const translations: Record<Language, TranslationDict> = {
       ctaBrowse: 'تصفح الخدمات',
       ctaLogin: 'تسجيل الدخول',
       heroImgAlt: 'توصيل الهاتف بالحاسوب عبر كابل USB لتنفيذ الإصلاح عن بُعد',
+      slider: {
+        prevAria: 'الشريحة السابقة',
+        nextAria: 'الشريحة التالية',
+        imeiUnlock: {
+          tabLabel: 'فك الشفرات IMEI',
+          kicker: '01. خدمة فك الشفرات الرسمية',
+          title: 'فك شفرات الشبكات عن طريق رقم IMEI',
+          desc: 'افتح قفل الشبكة الرسمي لجميع هواتف iPhone وSamsung وXiaomi وMotorola عبر السيرفر بالرقم التسلسلي IMEI دون برامج إضافية أو فقدان للضمان.',
+          highlights: [
+            'فك تشفير رسمي ودائم للشبكة عبر السيرفر',
+            'دعم أغلب شركات الاتصالات العالمية والمقفلة',
+            'تتبع فوري لحالة الطلب وظهور النتيجة في حسابك',
+          ],
+          brandsLabel: 'Apple · Samsung · Xiaomi · Motorola · Global Carriers',
+          cta: 'تصفح خدمات فك الشفرات IMEI',
+        },
+        frpBypass: {
+          tabLabel: 'تخطي حسابات قوقل IMEI',
+          kicker: '02. تخطي حماية Google الرسمية',
+          title: 'تخطي حسابات قوقل (FRP) عن طريق IMEI',
+          desc: 'إزالة قفل حساب قوقل FRP بشكل آمن ومباشر باستخدام رقم الـ IMEI أو الرقم التسلسلي لأجهزة Samsung وHonor وHuawei وغيرها بسرعة وموثوقية عالية.',
+          highlights: [
+            'إزالة آمنة عبر الـ IMEI أو السيريال بدون تعديل النظام',
+            'توافق واسع مع أحدث إصدارات وتحديثات أندرويد',
+            'لا يتطلب تفليش الجهاز أو المخاطرة ببيانات النظام',
+          ],
+          brandsLabel: 'Samsung · Honor · Huawei · Xiaomi · Infinix',
+          cta: 'عرض خدمات تخطي قوقل',
+        },
+        toolRental: {
+          tabLabel: 'تأجير الأدوات الاحترافية',
+          kicker: '03. خدمات تأجير أدوات الصيانة',
+          title: 'تأجير أشهر أدوات صيانة وبرمجة الهواتف',
+          desc: 'استأجر تفعيلات وحسابات الأدوات الاحترافية بالساعات أو الأيام بتكلفة اقتصادية وتسليم سريع لإنجاز أعمال الصيانة دون اشتراكات سنوية مكلفة.',
+          cta: 'تصفح خدمات تأجير الأدوات',
+          tools: [
+            {
+              name: 'UnlockTool',
+              duration: 'تأجير 6 / 12 / 24 ساعة',
+              desc: 'الأداة الأشهر لتخطي FRP وفك البوتلودر وإزالة Mi Account لمعظم المعالجات.',
+            },
+            {
+              name: 'Chimera Tool',
+              duration: 'تفعيل فوري ومرن',
+              desc: 'حلول متقدمة لإصلاح الشبكة وقراءة الأكواد وصيانة أجهزة Samsung وXiaomi.',
+            },
+            {
+              name: 'Cheetah Tool Pro',
+              duration: 'تأجير مباشر',
+              desc: 'تفليش وإصلاح البرمجيات وفك الحماية لأجهزة MTK وQualcomm وSPD.',
+            },
+          ],
+        },
+      },
+      about: {
+        kicker: 'من نحن',
+        title: 'منصتك الموثوقة لخدمات الـ GSM وتأجير الأدوات والحلول الرقمية',
+        p1: 'نحن فريق تقني متخصص في خدمات صيانة وبرمجة الهواتف الذكية والحلول البرمجية، نوفر للفنيين ومراكز الصيانة والأفراد منصة موحدة وسريعة لإنجاز خدمات فك الشفرات عبر IMEI، وتخطي حسابات قوقل، وتأجير أدوات الصيانة، والإصلاح الآمن عن بُعد.',
+        p2: 'نعتمد على ربط مباشر مع أقوى السيرفرات العالمية ونظام محفظة كريدت شفاف ($1 = 1 كريدت)، مع توثيق كامل لكل طلب ومتابعة مستمرة من فريق الدعم الفني لضمان أفضل تجربة وموثوقية.',
+        ctaServices: 'تصفح كافة الخدمات',
+        ctaSupport: 'تواصل مع فريق الدعم',
+        pillars: [
+          {
+            title: 'تنفيذ مؤتمت وسريع',
+            desc: 'معالجة مباشرة عبر السيرفرات المعتمدة مع تحديث لحظي لحالة كل طلب داخل حسابك.',
+          },
+          {
+            title: 'تكلفة واضحة وشفافة',
+            desc: 'نظام رصيد موحّد ($1 = 1 كريدت) مع استرداد تلقائي للرصيد في حال تعذر تنفيذ الطلب.',
+          },
+          {
+            title: 'دعم فني متواجد دائماً',
+            desc: 'تواصل مباشر مع فريق الدعم عبر واتساب وتيليجرام للمساعدة الفنية وشحن الرصيد.',
+          },
+        ],
+      },
       categories: {
         remoteTitle: 'Remote USB',
         remoteDesc: 'إصلاح مباشر وتخطي FRP عبر مشاركة منفذ USB',
@@ -616,12 +848,40 @@ export const translations: Record<Language, TranslationDict> = {
         devDesc: 'نصمم ونطور مواقع ويب سريعة، متاجر إلكترونية، ولوحات تحكم مخصصة، بالإضافة إلى تطبيقات جوال أصلية ومتعددة المنصات لأجهزة أندرويد وآيفون بجودة إنتاجية عالية وربط كامل ببوابات الدفع والـ API.',
         devImgAlt: 'مكتب هندسة برمجيات يعرض موقع ويب وتطبيقات أندرويد وآيفون',
         devFeatures: ['مواقع ويب ومنصات SaaS مخصصة', 'تطبيقات Android و iPhone (iOS)', 'متاجر إلكترونية ولوحات إدارة', 'ربط قواعد البيانات وبوابات الدفع'],
+        devStatements: [
+          {
+            title: 'بنية برمجية حديثة وسرعة فائقة',
+            text: 'نطور منصات الويب وتطبيقات الجوال بأحدث التقنيات لضمان استقرار عالٍ وسرعة استجابة ممتازة على جميع الأجهزة.',
+          },
+          {
+            title: 'تصميم واجهات مخصص ولوحات إدارة كاملة',
+            text: 'واجهات احترافية سهلة الاستخدام للعملاء مع لوحات تحكم دقيقة لإدارة المحتوى والطلبات والتقارير.',
+          },
+          {
+            title: 'تكامل الدفع والربط البرمجي الآمن',
+            text: 'ربط متكامل مع بوابات الدفع الإلكتروني وخدمات الـ API وقواعد البيانات السحابية بأعلى معايير الأمان.',
+          },
+        ],
         devCta: 'استعراض خدمات البرمجة والتطوير',
         socialKicker: '02. استعادة الحسابات وحماية الهوية الرقمية',
         socialTitle: 'استرجاع حسابات مواقع وتطبيقات التواصل الاجتماعي المحظورة والمقيدة',
         socialDesc: 'متخصصون في معالجة حالات الحظر النهائي أو المؤقت، تقييد النشر والإعلانات، وتعطيل الحسابات عبر المنصات الكبرى من خلال مراجعة السياسات وتقديم الطعون الرسمية وتأمين الحساب بعد الاسترجاع.',
         socialImgAlt: 'واجهة أمان واستعادة حسابات التواصل الاجتماعي عبر الهاتف والحاسوب',
         socialPlatforms: ['Instagram & Facebook', 'TikTok & Snapchat', 'WhatsApp المحظور', 'YouTube & X (Twitter)'],
+        socialStatements: [
+          {
+            title: 'دراسة دقيقة لسبب الحظر وتقديم طعون رسمية',
+            text: 'نراجع حالة الحساب والانتهاكات المنسوبة إليه ونعد طلبات الاستئناف المعتمدة لدى كل منصة لرفع الحظر أو التقييد.',
+          },
+          {
+            title: 'سرية تامة وحفظ كامل لخصوصية البيانات',
+            text: 'تُعالج جميع بيانات الحسابات والأرقام المرتبطة بأعلى درجات السرية المهنية ودون أي مشاركة خارجية.',
+          },
+          {
+            title: 'تأمين شامل للحساب بعد استعادته',
+            text: 'إعداد المصادقة الثنائية ومراجعة الأذونات والربط بعد الاسترجاع لحماية الحساب من الإغلاق أو الاختراق مستقبلاً.',
+          },
+        ],
         socialCta: 'طلب خدمة استرجاع الحسابات',
         secondaryCta: 'إنشاء حساب وطلب الخدمة',
       },
@@ -1018,9 +1278,117 @@ export const translations: Record<Language, TranslationDict> = {
       customFieldsOptionalToggle: 'اختياري',
       customFieldsPickGroupHint: 'اختر مجموعة محددة من الشريط أعلاه لتخصيص البند وحقول الطلب الخاصة بها (مثلاً: تأجير أدوات، IMEI، استرداد حسابات).',
       colOrderInputs: 'بيانات الطلب',
+      tabAddedApis: 'Added APIs',
+      addedApisTitle: 'Added APIs',
+      addedApisSubtitle: 'استعرض جميع الـ APIs المضافة مسبقاً واسم الشركة المزودة لكل API، واختر أي API لعرض خدماته في جدول منظم أو أضف API جديداً.',
+      addNewApiBtn: 'Add new api',
+      addNewApiModalTitle: 'إضافة API جديد (Add new api)',
+      addNewApiModalSubtitle: 'أدخل اسم الشركة المزودة وبيانات الاتصال بالـ API ليتم حفظه وإتاحته فوراً ضمن قائمة الـ APIs المضافة.',
+      apiCompanyNameLabel: 'اسم الشركة المزودة للـ API',
+      apiCompanyNamePlaceholder: 'مثال: RegionUnlocker أو GSM Server أو UnlockBase',
+      apiSourceNameLabel: 'اسم الـ API أو المجموعة الافتراضية (اختياري)',
+      saveApiBtn: 'حفظ بيانات الـ API',
+      savingApiBtn: 'جاري التحقق وحفظ الـ API...',
+      addedApisListTitle: 'قائمة الـ APIs المضافة',
+      addedApisListCount: (count) => `${count} API`,
+      addedApisEmptyTitle: 'لا توجد APIs مضافة حتى الآن',
+      addedApisEmptyDesc: 'اضغط على زر Add new api لإضافة أول API وحفظ بياناته واستعراض جميع خدماته.',
+      selectApiPromptTitle: 'اختر API من القائمة',
+      selectApiPromptDesc: 'انقر على أي API من القائمة لعرض جميع خدماته وأسعاره ومجموعاته في جدول منظم.',
+      apiCompanyLabel: 'الشركة المزودة:',
+      apiServicesTableTitle: 'جدول خدمات الـ API',
+      apiRefreshServicesBtn: 'تحديث الخدمات',
+      apiOpenInWorkbenchBtn: 'نشر وتخصيص الحقول',
+      apiGroupFilterAll: 'كل المجموعات',
+      apiColId: 'معرّف الخدمة (ID)',
+      apiColService: 'الخدمة والتفاصيل',
+      apiColGroup: 'المجموعة',
+      apiColDelivery: 'وقت التنفيذ',
+      apiColBasePrice: 'السعر الأصلي',
+      apiColSellPrice: 'سعر البيع',
+      apiColPublishState: 'حالة المتجر',
+      apiStatusPublished: 'منشور بالمتجر',
+      apiStatusNotPublished: 'في الـ API فقط',
+      apiSearchServicesPlaceholder: 'ابحث في خدمات هذا الـ API بالاسم أو المعرّف أو المجموعة...',
+      apiServicesLoading: 'جاري جلب خدمات الـ API...',
+      apiPrimaryDhruBadge: 'API رئيسي',
+      apiShowMoreServices: (remaining) => `عرض المزيد (${remaining} خدمة متبقية)`,
+      apiSaveSuccessMsg: (company, count) => `تم حفظ بيانات API شركة "${company}" بنجاح (${count} خدمة متاحة). اختره من القائمة لعرض جميع خدماته.`,
+      apiTemplateColHeader: 'القالب المناسب',
+      apiSelectedGroupsTemplatesTitle: 'تخصيص البند والقالب لكل مجموعة مختارة',
+      apiSelectedGroupsTemplatesDesc: 'حدد القالب المناسب لكل مجموعة من الخدمات المختارة (IMEI، تأجير أدوات، استرداد حسابات التواصل، إصلاح عن بُعد، أو تخصيص الحقول يدوياً) قبل النشر للمستخدمين.',
+      apiTemplateCustomOption: 'قالب مخصص (تعديل الحقول)...',
+      apiCustomizeFieldsBtn: 'تخصيص الحقول',
+      apiNoGroupSelectedForPublish: 'اختر خدمة أو أكثر من الجدول أدناه لتظهر مجموعاتها هنا وتتمكن من تحديد القالب المناسب لكل مجموعة قبل النشر للمستخدمين.',
+      apiUnpublishDeleteBtn: 'حذف من المتجر',
+      apiUnpublishSelectedBtn: (count) => `حذف المنشور المحدد (${count})`,
+      apiUnpublishingBtn: 'جاري الحذف من المتجر...',
     },
     footer: {
+      aboutText: 'منصة متخصصة في فك الشفرات عبر IMEI، تخطي حسابات قوقل FRP، تأجير أدوات الصيانة، الإصلاح عن بُعد، واسترجاع الحسابات وتطوير المواقع والتطبيقات.',
+      quickLinksTitle: 'روابط سريعة',
+      linkHome: 'الرئيسية',
+      linkAbout: 'من نحن',
+      linkServices: 'كتالوج الخدمات',
+      linkRegister: 'إنشاء حساب',
+      linkDashboard: 'لوحة التحكم',
+      supportTitle: 'الدعم الفني والتواصل',
+      supportDesc: 'فريق الدعم الفني جاهز لمساعدتك عبر واتساب وتيليجرام للاستفسارات ومتابعة الطلبات وشحن الرصيد:',
+      supportPhoneLabel: 'رقم الدعم الرسمي',
+      whatsappSupport: 'تواصل واتساب',
+      telegramSupport: 'تواصل تيليجرام',
       copyright: '© 2026 GSM ELITE HUB • بوابة خدمات السيرفر و USB عن بعد',
+    },
+    appMode: {
+      openAppBtn: 'تطبيق الأندرويد',
+      openAppShort: 'التطبيق',
+      installAppBtn: 'تثبيت تطبيق الأندرويد',
+      installAppShort: 'تثبيت',
+      installedBadge: 'التطبيق مثبت',
+      backToWeb: 'العودة للموقع',
+      offlineBanner: 'أنت غير متصل بالإنترنت حالياً — يتم عرض البيانات المحفوظة فقط.',
+      tabHome: 'الرئيسية',
+      tabServices: 'الخدمات',
+      tabOrders: 'طلباتي',
+      tabWallet: 'المحفظة',
+      tabAccount: 'حسابي',
+      heroGreeting: 'مرحباً،',
+      guestHeadline: 'تطبيق GSM Elite للأندرويد',
+      guestSubtitle: 'اطلب خدمات IMEI، تخطي FRP، تأجير الأدوات، وتابع رصيدك وطلباتك بواجهة تطبيق متكاملة.',
+      signInNow: 'تسجيل الدخول',
+      createAccountNow: 'حساب جديد',
+      walletPassTitle: 'بطاقة المحفظة الرقمية',
+      quickLaunchersTitle: 'الوصول السريع للخدمات',
+      launcherImei: 'فك الشفرات IMEI',
+      launcherImeiSub: 'Apple · Samsung · Xiaomi',
+      launcherFrp: 'تخطي قوقل FRP',
+      launcherFrpSub: 'إزالة فورية وآمنة',
+      launcherRentals: 'تأجير الأدوات',
+      launcherRentalsSub: 'UnlockTool · Chimera',
+      launcherRemote: 'الإصلاح عن بُعد',
+      launcherRemoteSub: 'USB Redirector',
+      featuredTitle: 'خدمات مختارة لك',
+      featuredSeeAll: 'عرض الكل',
+      supportStripTitle: 'الدعم الفني المباشر',
+      supportStripSub: 'واتساب وتيليجرام للاستفسار والشحن',
+      activeOrdersCount: (count) => `${count} طلب نشط`,
+      allOrdersFilter: 'الكل',
+      orderSubmittedToast: 'تم إرسال طلبك بنجاح! يمكنك متابعة التنفيذ من تبويب طلباتي.',
+      orderInsufficientBalance: 'رصيدك الحالي غير كافٍ لإتمام هذه الخدمة.',
+      goToWalletToTopUp: 'الانتقال إلى المحفظة للشحن',
+      orderSheetTitle: 'تأكيد طلب الخدمة',
+      installGuideTitle: 'تثبيت تطبيق GSM Elite على أندرويد',
+      installGuideSubtitle: 'ثبّت التطبيق على شاشة هاتفك الرئيسية لتجربة تطبيق مستقلة وسريعة بنفس حسابك.',
+      installGuideAndroidStep1: 'افتح هذه الصفحة في متصفح Chrome على هاتفك الأندرويد.',
+      installGuideAndroidStep2: 'اضغط على قائمة المتصفح (⋮) في الزاوية العلوية.',
+      installGuideAndroidStep3: 'اختر «تثبيت التطبيق» (Install app) أو «الإضافة إلى الشاشة الرئيسية».',
+      installGuideIosStep1: 'اضغط على زر المشاركة (Share) أسفل متصفح Safari.',
+      installGuideIosStep2: 'اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).',
+      installGuideDesktopHint: 'على أجهزة الكمبيوتر، اضغط على أيقونة التثبيت في شريط العنوان أو افتح الرابط من هاتفك الأندرويد.',
+      copyAppLink: 'نسخ رابط التطبيق',
+      appPreferencesTitle: 'إعدادات التطبيق',
+      noFeaturedYet: 'ستظهر الخدمات المنشورة هنا تلقائياً فور توفرها.',
+      refreshBtn: 'تحديث',
     },
   },
 
@@ -1091,6 +1459,82 @@ export const translations: Record<Language, TranslationDict> = {
       ctaBrowse: 'Browse Services',
       ctaLogin: 'Sign In',
       heroImgAlt: 'Connecting smartphone to PC via USB cable for remote software repair',
+      slider: {
+        prevAria: 'Previous slide',
+        nextAria: 'Next slide',
+        imeiUnlock: {
+          tabLabel: 'IMEI Unlock',
+          kicker: '01. Official Carrier Unlock',
+          title: 'Official Network & Carrier Unlock via IMEI',
+          desc: 'Unlock iPhone, Samsung, Xiaomi, and Motorola devices permanently through official server IMEI processing—no extra software or warranty loss.',
+          highlights: [
+            'Permanent factory carrier unlock via server IMEI',
+            'Broad coverage for major global mobile operators',
+            'Real-time order tracking directly in your dashboard',
+          ],
+          brandsLabel: 'Apple · Samsung · Xiaomi · Motorola · Global Carriers',
+          cta: 'Browse IMEI Unlock Services',
+        },
+        frpBypass: {
+          tabLabel: 'Google FRP IMEI',
+          kicker: '02. Official Google FRP Removal',
+          title: 'Google Account (FRP) Bypass via IMEI / SN',
+          desc: 'Remove Google FRP locks safely and directly using your device IMEI or Serial Number for Samsung, Honor, Huawei, and more in record time.',
+          highlights: [
+            'Direct IMEI or Serial removal without risky firmware flashing',
+            'Supports the latest Android security patches and builds',
+            'Preserves device system integrity with clean execution',
+          ],
+          brandsLabel: 'Samsung · Honor · Huawei · Xiaomi · Infinix',
+          cta: 'Explore Google FRP Services',
+        },
+        toolRental: {
+          tabLabel: 'Tool Rentals',
+          kicker: '03. Professional GSM Tool Rentals',
+          title: 'Rent Top Mobile Repair & Flashing Tools',
+          desc: 'Rent verified tool activations by the hour or day with fast delivery and transparent pricing—avoid expensive annual tool licenses.',
+          cta: 'Browse Tool Rental Services',
+          tools: [
+            {
+              name: 'UnlockTool',
+              duration: '6 / 12 / 24h Rental',
+              desc: 'Industry-leading tool for FRP removal, bootloader unlock, and Mi Account bypass across major chipsets.',
+            },
+            {
+              name: 'Chimera Tool',
+              duration: 'Instant Activation',
+              desc: 'Advanced repair, code reading, and network servicing for Samsung, Xiaomi, and Huawei devices.',
+            },
+            {
+              name: 'Cheetah Tool Pro',
+              duration: 'Flexible Rental',
+              desc: 'Fast firmware flashing, security unlock, and diagnostics for MTK, Qualcomm, and SPD devices.',
+            },
+          ],
+        },
+      },
+      about: {
+        kicker: 'About Us',
+        title: 'Your Trusted Hub for GSM Services, Tool Rentals & Digital Engineering',
+        p1: 'We are a specialized team in smartphone software servicing and digital engineering, providing technicians, repair shops, and individuals with a fast unified portal for IMEI unlocks, Google FRP removal, tool rentals, and encrypted remote USB repair.',
+        p2: 'Backed by direct server integrations and a transparent credit wallet ($1 = 1 Credit), every order is tracked end-to-end with responsive support from our technical team.',
+        ctaServices: 'Browse All Services',
+        ctaSupport: 'Contact Support',
+        pillars: [
+          {
+            title: 'Direct Automated Execution',
+            desc: 'Connected directly to verified provider servers for rapid processing and live order status updates.',
+          },
+          {
+            title: 'Transparent Credit Wallet',
+            desc: 'Simple $1 = 1 Credit pricing with automatic balance refunds if an order cannot be completed.',
+          },
+          {
+            title: 'Responsive Technical Support',
+            desc: 'Direct assistance via WhatsApp and Telegram for order follow-up, guidance, and credit top-ups.',
+          },
+        ],
+      },
       categories: {
         remoteTitle: 'Remote USB',
         remoteDesc: 'Live repair & FRP bypass via secure USB port sharing',
@@ -1121,12 +1565,40 @@ export const translations: Record<Language, TranslationDict> = {
         devDesc: 'We design and build fast websites, e-commerce stores, and admin dashboards alongside native and cross-platform Android and iPhone (iOS) applications with API and payment integrations.',
         devImgAlt: 'Software engineering studio displaying web dashboard alongside Android and iPhone apps',
         devFeatures: ['Custom Websites & SaaS Platforms', 'Native & Cross-Platform Android / iOS', 'E-Commerce & Admin Portals', 'API & Payment Integrations'],
+        devStatements: [
+          {
+            title: 'Modern Architecture & Production Speed',
+            text: 'We engineer web platforms and mobile apps with clean codebases built for reliability and responsiveness across every screen.',
+          },
+          {
+            title: 'Custom Interfaces & Full Admin Control',
+            text: 'Polished multilingual user experiences paired with tailored dashboards for managing orders, clients, and reporting.',
+          },
+          {
+            title: 'Payment Gateways & Secure API Integration',
+            text: 'Seamless connectivity with cloud databases, third-party APIs, and payment providers under strict security practices.',
+          },
+        ],
         devCta: 'Explore Web & App Services',
         socialKicker: '02. Social Media Account Recovery',
         socialTitle: 'Recovery of Banned, Suspended & Restricted Social Accounts',
         socialDesc: 'Dedicated specialists handling disabled, banned, or restricted accounts across major social networks and messaging apps—including formal appeals, policy reviews, and post-recovery security hardening.',
         socialImgAlt: 'Account recovery and security verification interface on smartphone and laptop',
         socialPlatforms: ['Instagram & Facebook', 'TikTok & Snapchat', 'Banned WhatsApp Accounts', 'YouTube & X (Twitter)'],
+        socialStatements: [
+          {
+            title: 'Thorough Case Review & Formal Appeals',
+            text: 'We audit the restriction reason carefully and submit structured policy-compliant appeals tailored to each platform.',
+          },
+          {
+            title: 'Strict Confidentiality & Account Privacy',
+            text: 'All linked phone numbers, emails, and account details are handled privately with zero external sharing.',
+          },
+          {
+            title: 'Post-Recovery Security Hardening',
+            text: 'Once restored, we help secure two-factor authentication, permissions, and recovery contacts to prevent repeat bans.',
+          },
+        ],
         socialCta: 'Explore Account Recovery Services',
         secondaryCta: 'Create Account to Order',
       },
@@ -1523,9 +1995,117 @@ export const translations: Record<Language, TranslationDict> = {
       customFieldsOptionalToggle: 'Optional',
       customFieldsPickGroupHint: 'Select a specific group above to configure its target category and custom order input fields.',
       colOrderInputs: 'Order Details',
+      tabAddedApis: 'Added APIs',
+      addedApisTitle: 'Added APIs',
+      addedApisSubtitle: 'View previously added APIs and their provider companies, inspect all services in an organized table, or add a new API.',
+      addNewApiBtn: 'Add new api',
+      addNewApiModalTitle: 'Add New API',
+      addNewApiModalSubtitle: 'Enter the provider company name and API connection details to save it to the Added APIs list.',
+      apiCompanyNameLabel: 'Provider Company Name',
+      apiCompanyNamePlaceholder: 'e.g. RegionUnlocker, GSM Server, UnlockBase',
+      apiSourceNameLabel: 'API Label / Default Group (Optional)',
+      saveApiBtn: 'Save API Details',
+      savingApiBtn: 'Verifying & Saving API...',
+      addedApisListTitle: 'Added APIs List',
+      addedApisListCount: (count) => `${count} APIs`,
+      addedApisEmptyTitle: 'No APIs added yet',
+      addedApisEmptyDesc: 'Click Add new api to save your first API and inspect all of its services.',
+      selectApiPromptTitle: 'Select an API from the list',
+      selectApiPromptDesc: 'Choose any API on the left to view all of its services, groups, and prices in an organized table.',
+      apiCompanyLabel: 'Provider Company:',
+      apiServicesTableTitle: 'API Services Catalog',
+      apiRefreshServicesBtn: 'Refresh Services',
+      apiOpenInWorkbenchBtn: 'Publish & Configure Fields',
+      apiGroupFilterAll: 'All Groups',
+      apiColId: 'API ID',
+      apiColService: 'Service & Details',
+      apiColGroup: 'Group',
+      apiColDelivery: 'Delivery Time',
+      apiColBasePrice: 'Original Price',
+      apiColSellPrice: 'Selling Price',
+      apiColPublishState: 'Store Status',
+      apiStatusPublished: 'Published',
+      apiStatusNotPublished: 'API Only',
+      apiSearchServicesPlaceholder: 'Search services by name, ID, or group...',
+      apiServicesLoading: 'Fetching services from API...',
+      apiPrimaryDhruBadge: 'Primary API',
+      apiShowMoreServices: (remaining) => `Show More (${remaining} remaining)`,
+      apiSaveSuccessMsg: (company, count) => `Saved API for "${company}" (${count} services available). Select it from the list to view all services.`,
+      apiTemplateColHeader: 'Template',
+      apiSelectedGroupsTemplatesTitle: 'Category & Template per Selected Group',
+      apiSelectedGroupsTemplatesDesc: 'Pick the appropriate input-field template for each selected group (IMEI, Tool Rental, Social Recovery, Remote USB, or custom fields) before publishing.',
+      apiTemplateCustomOption: 'Custom template (edit fields)...',
+      apiCustomizeFieldsBtn: 'Customize Fields',
+      apiNoGroupSelectedForPublish: 'Select one or more services in the table below to assign a category and input template for each selected group.',
+      apiUnpublishDeleteBtn: 'Remove from store',
+      apiUnpublishSelectedBtn: (count) => `Delete published (${count})`,
+      apiUnpublishingBtn: 'Removing from store...',
     },
     footer: {
+      aboutText: 'Specialized platform for IMEI carrier unlocking, Google FRP bypass, GSM tool rentals, remote USB repair, social recovery, and web/mobile development.',
+      quickLinksTitle: 'Quick Links',
+      linkHome: 'Home',
+      linkAbout: 'About Us',
+      linkServices: 'Service Catalog',
+      linkRegister: 'Create Account',
+      linkDashboard: 'Dashboard',
+      supportTitle: 'Support & Direct Contact',
+      supportDesc: 'Reach our technical support team on WhatsApp or Telegram for inquiries, order assistance, and credit deposits:',
+      supportPhoneLabel: 'Official Support Number',
+      whatsappSupport: 'WhatsApp Support',
+      telegramSupport: 'Telegram Support',
       copyright: '© 2026 GSM ELITE HUB • Remote USB & Server GSM Services Portal',
+    },
+    appMode: {
+      openAppBtn: 'Android App',
+      openAppShort: 'App',
+      installAppBtn: 'Install Android App',
+      installAppShort: 'Install',
+      installedBadge: 'App Installed',
+      backToWeb: 'Website View',
+      offlineBanner: 'You are currently offline — showing cached data only.',
+      tabHome: 'Home',
+      tabServices: 'Services',
+      tabOrders: 'Orders',
+      tabWallet: 'Wallet',
+      tabAccount: 'Account',
+      heroGreeting: 'Hello,',
+      guestHeadline: 'GSM Elite Android App',
+      guestSubtitle: 'Order IMEI unlocks, FRP bypass, tool rentals, and manage your balance in a fast mobile experience.',
+      signInNow: 'Sign In',
+      createAccountNow: 'Create Account',
+      walletPassTitle: 'Digital Wallet Pass',
+      quickLaunchersTitle: 'Quick Launchers',
+      launcherImei: 'IMEI Unlock',
+      launcherImeiSub: 'Apple · Samsung · Xiaomi',
+      launcherFrp: 'Google FRP',
+      launcherFrpSub: 'Direct & Verified',
+      launcherRentals: 'Tool Rentals',
+      launcherRentalsSub: 'UnlockTool · Chimera',
+      launcherRemote: 'Remote USB',
+      launcherRemoteSub: 'USB Redirector',
+      featuredTitle: 'Featured Services',
+      featuredSeeAll: 'See All',
+      supportStripTitle: 'Direct Technical Support',
+      supportStripSub: 'WhatsApp & Telegram assistance',
+      activeOrdersCount: (count) => `${count} active`,
+      allOrdersFilter: 'All',
+      orderSubmittedToast: 'Order submitted! Track live progress in the Orders tab.',
+      orderInsufficientBalance: 'Your available balance is insufficient for this service.',
+      goToWalletToTopUp: 'Top Up in Wallet',
+      orderSheetTitle: 'Confirm Service Order',
+      installGuideTitle: 'Install GSM Elite on Android',
+      installGuideSubtitle: 'Install GSM Elite directly to your Android home screen for a full standalone mobile app experience.',
+      installGuideAndroidStep1: 'Open this page in Chrome on your Android phone.',
+      installGuideAndroidStep2: 'Tap the browser menu icon (⋮) in the top corner.',
+      installGuideAndroidStep3: 'Tap "Install app" or "Add to Home screen".',
+      installGuideIosStep1: 'Tap the Share button at the bottom of Safari.',
+      installGuideIosStep2: 'Select "Add to Home Screen".',
+      installGuideDesktopHint: 'On desktop Chrome/Edge, click the install icon in the address bar or open this link on Android.',
+      copyAppLink: 'Copy App Link',
+      appPreferencesTitle: 'App Preferences',
+      noFeaturedYet: 'Published services will appear here automatically.',
+      refreshBtn: 'Refresh',
     },
   },
 
@@ -1596,6 +2176,82 @@ export const translations: Record<Language, TranslationDict> = {
       ctaBrowse: 'Parcourir les services',
       ctaLogin: 'Se connecter',
       heroImgAlt: 'Connexion du smartphone au PC via câble USB pour réparation à distance',
+      slider: {
+        prevAria: 'Diapositive précédente',
+        nextAria: 'Diapositive suivante',
+        imeiUnlock: {
+          tabLabel: 'Déblocage IMEI',
+          kicker: '01. Déblocage Réseau Officiel',
+          title: 'Déblocage des réseaux par numéro IMEI',
+          desc: 'Débloquez officiellement vos iPhone, Samsung, Xiaomi et Motorola via serveur par numéro IMEI sans logiciel supplémentaire ni perte de garantie.',
+          highlights: [
+            'Déblocage usine permanent par serveur IMEI',
+            'Compatibilité avec la majorité des opérateurs mondiaux',
+            'Suivi en direct du statut dans votre espace client',
+          ],
+          brandsLabel: 'Apple · Samsung · Xiaomi · Motorola · Opérateurs mondiaux',
+          cta: 'Voir les services IMEI',
+        },
+        frpBypass: {
+          tabLabel: 'Contournement Google IMEI',
+          kicker: '02. Suppression FRP Google Officielle',
+          title: 'Contournement de compte Google (FRP) via IMEI',
+          desc: 'Supprimez le verrouillage Google FRP en toute sécurité grâce au numéro IMEI ou au numéro de série pour Samsung, Honor, Huawei et autres.',
+          highlights: [
+            'Suppression directe par IMEI/SN sans flash risqué',
+            'Compatible avec les derniers correctifs Android',
+            'Aucune modification système ni perte de stabilité',
+          ],
+          brandsLabel: 'Samsung · Honor · Huawei · Xiaomi · Infinix',
+          cta: 'Voir les services Google FRP',
+        },
+        toolRental: {
+          tabLabel: 'Location d’outils',
+          kicker: '03. Location d’outils de maintenance',
+          title: 'Location des meilleurs outils de réparation mobile',
+          desc: 'Louez des activations et comptes d’outils professionnels à l’heure ou à la journée sans payer de licences annuelles coûteuses.',
+          cta: 'Voir les locations d’outils',
+          tools: [
+            {
+              name: 'UnlockTool',
+              duration: 'Location 6 / 12 / 24h',
+              desc: 'L’outil référence pour supprimer FRP, déverrouiller le bootloader et contourner Mi Account.',
+            },
+            {
+              name: 'Chimera Tool',
+              duration: 'Activation rapide',
+              desc: 'Réparation avancée, lecture de codes et services réseau pour Samsung, Xiaomi et Huawei.',
+            },
+            {
+              name: 'Cheetah Tool Pro',
+              duration: 'Location flexible',
+              desc: 'Flash firmware, déblocage sécurité et maintenance pour processeurs MTK, Qualcomm et SPD.',
+            },
+          ],
+        },
+      },
+      about: {
+        kicker: 'À propos',
+        title: 'Votre plateforme fiable pour les services GSM, locations d’outils et projets digitaux',
+        p1: 'Notre équipe réunit des spécialistes en maintenance logicielle mobile et en ingénierie digitale afin d’offrir aux techniciens, ateliers et particuliers un portail rapide pour le déblocage IMEI, le FRP Google, la location d’outils et le support USB à distance.',
+        p2: 'Grâce à nos connexions directes aux serveurs et à un portefeuille transparent (1 $ = 1 Crédit), chaque commande est suivie en temps réel avec un support technique réactif.',
+        ctaServices: 'Parcourir tous les services',
+        ctaSupport: 'Contacter le support',
+        pillars: [
+          {
+            title: 'Exécution directe et automatisée',
+            desc: 'Liaison serveur directe pour un traitement rapide et des mises à jour instantanées.',
+          },
+          {
+            title: 'Tarification claire en crédits',
+            desc: 'Barème transparent (1 $ = 1 Crédit) avec remboursement automatique en cas d’échec.',
+          },
+          {
+            title: 'Support disponible 24/7',
+            desc: 'Assistance directe sur WhatsApp et Telegram pour vos commandes et recharges.',
+          },
+        ],
+      },
       categories: {
         remoteTitle: 'Remote USB',
         remoteDesc: 'Réparation directe et contournement FRP via partage USB',
@@ -1626,12 +2282,40 @@ export const translations: Record<Language, TranslationDict> = {
         devDesc: 'Conception et développement de sites web modernes, boutiques e-commerce, tableaux de bord et applications mobiles Android et iOS avec intégration API et paiements.',
         devImgAlt: 'Espace de développement affichant une interface web et des applications Android et iPhone',
         devFeatures: ['Sites Web & Plateformes SaaS', 'Applications Android & iOS (iPhone)', 'E-Commerce & Tableaux de bord', 'Intégrations API & Paiements'],
+        devStatements: [
+          {
+            title: 'Architecture moderne et haute performance',
+            text: 'Nous concevons des plateformes web et mobiles rapides et fiables sur ordinateur comme sur smartphone.',
+          },
+          {
+            title: 'Interfaces soignées et gestion complète',
+            text: 'Expériences utilisateurs multilingues associées à des tableaux de bord complets pour piloter votre activité.',
+          },
+          {
+            title: 'Paiements et intégrations API sécurisées',
+            text: 'Connexion fluide aux bases de données cloud, passerelles de paiement et APIs tierces.',
+          },
+        ],
         devCta: 'Voir les services de développement',
         socialKicker: '02. Récupération de Comptes Sociaux',
         socialTitle: 'Récupération des comptes sociaux bannis, suspendus ou restreints',
         socialDesc: 'Assistance spécialisée pour lever les blocages et restrictions sur les principaux réseaux sociaux et messageries, avec appels officiels et sécurisation complète après récupération.',
         socialImgAlt: 'Interface de vérification de sécurité et de récupération de compte social',
         socialPlatforms: ['Instagram & Facebook', 'TikTok & Snapchat', 'WhatsApp bloqué', 'YouTube & X (Twitter)'],
+        socialStatements: [
+          {
+            title: 'Analyse approfondie et appels officiels',
+            text: 'Nous examinons le motif exact de suspension et préparons des dossiers conformes aux règles de chaque plateforme.',
+          },
+          {
+            title: 'Confidentialité absolue de vos données',
+            text: 'Toutes les informations liées au compte sont traitées de manière strictement confidentielle.',
+          },
+          {
+            title: 'Sécurisation complète après récupération',
+            text: 'Configuration de la double authentification et vérification des accès pour éviter tout nouveau blocage.',
+          },
+        ],
         socialCta: 'Voir les services de récupération',
         secondaryCta: 'Créer un compte pour commander',
       },
@@ -2028,9 +2712,117 @@ export const translations: Record<Language, TranslationDict> = {
       customFieldsOptionalToggle: 'Optionnel',
       customFieldsPickGroupHint: 'Sélectionnez un groupe ci-dessus pour personnaliser sa section cible et ses champs de commande.',
       colOrderInputs: 'Données de commande',
+      tabAddedApis: 'Added APIs',
+      addedApisTitle: 'Added APIs',
+      addedApisSubtitle: 'Consultez les API ajoutées et leurs sociétés fournisseurs, affichez leurs services dans un tableau ou ajoutez une nouvelle API.',
+      addNewApiBtn: 'Add new api',
+      addNewApiModalTitle: 'Ajouter une nouvelle API',
+      addNewApiModalSubtitle: 'Renseignez le nom du fournisseur et les identifiants de l’API pour l’enregistrer dans la liste.',
+      apiCompanyNameLabel: 'Nom de la société fournisseur',
+      apiCompanyNamePlaceholder: 'Ex : RegionUnlocker, GSM Server',
+      apiSourceNameLabel: 'Nom de l’API / Groupe par défaut (Optionnel)',
+      saveApiBtn: 'Enregistrer l’API',
+      savingApiBtn: 'Vérification et enregistrement...',
+      addedApisListTitle: 'Liste des APIs ajoutées',
+      addedApisListCount: (count) => `${count} APIs`,
+      addedApisEmptyTitle: 'Aucune API ajoutée',
+      addedApisEmptyDesc: 'Cliquez sur Add new api pour enregistrer votre première API.',
+      selectApiPromptTitle: 'Sélectionnez une API dans la liste',
+      selectApiPromptDesc: 'Choisissez une API pour afficher tous ses services dans un tableau structuré.',
+      apiCompanyLabel: 'Société :',
+      apiServicesTableTitle: 'Services de l’API',
+      apiRefreshServicesBtn: 'Actualiser',
+      apiOpenInWorkbenchBtn: 'Publier & champs',
+      apiGroupFilterAll: 'Tous les groupes',
+      apiColId: 'ID API',
+      apiColService: 'Service et détails',
+      apiColGroup: 'Groupe',
+      apiColDelivery: 'Délai',
+      apiColBasePrice: 'Prix d’origine',
+      apiColSellPrice: 'Prix de vente',
+      apiColPublishState: 'Statut boutique',
+      apiStatusPublished: 'Publié',
+      apiStatusNotPublished: 'API uniquement',
+      apiSearchServicesPlaceholder: 'Rechercher par nom, ID ou groupe...',
+      apiServicesLoading: 'Chargement des services de l’API...',
+      apiPrimaryDhruBadge: 'API Principale',
+      apiShowMoreServices: (remaining) => `Afficher plus (${remaining} restants)`,
+      apiSaveSuccessMsg: (company, count) => `API de « ${company} » enregistrée (${count} services). Sélectionnez-la dans la liste pour voir ses services.`,
+      apiTemplateColHeader: 'Modèle',
+      apiSelectedGroupsTemplatesTitle: 'Section & modèle par groupe sélectionné',
+      apiSelectedGroupsTemplatesDesc: 'Choisissez le modèle de formulaire adapté pour chaque groupe sélectionné avant publication.',
+      apiTemplateCustomOption: 'Modèle personnalisé...',
+      apiCustomizeFieldsBtn: 'Personnaliser les champs',
+      apiNoGroupSelectedForPublish: 'Sélectionnez des services dans le tableau ci-dessous pour configurer le modèle de chaque groupe.',
+      apiUnpublishDeleteBtn: 'Retirer de la boutique',
+      apiUnpublishSelectedBtn: (count) => `Supprimer publiés (${count})`,
+      apiUnpublishingBtn: 'Suppression en cours...',
     },
     footer: {
+      aboutText: 'Plateforme spécialisée en déblocage IMEI, suppression FRP Google, location d’outils GSM, réparation USB à distance et développement web/mobile.',
+      quickLinksTitle: 'Liens rapides',
+      linkHome: 'Accueil',
+      linkAbout: 'À propos',
+      linkServices: 'Catalogue des services',
+      linkRegister: 'Créer un compte',
+      linkDashboard: 'Tableau de bord',
+      supportTitle: 'Support & Contact direct',
+      supportDesc: 'Contactez notre équipe technique sur WhatsApp ou Telegram pour toute question ou recharge de crédits :',
+      supportPhoneLabel: 'Numéro officiel du support',
+      whatsappSupport: 'Support WhatsApp',
+      telegramSupport: 'Support Telegram',
       copyright: '© 2026 GSM ELITE HUB • Portail de services GSM serveur et USB à distance',
+    },
+    appMode: {
+      openAppBtn: 'App Android',
+      openAppShort: 'App',
+      installAppBtn: 'Installer l’app Android',
+      installAppShort: 'Installer',
+      installedBadge: 'App installée',
+      backToWeb: 'Version Web',
+      offlineBanner: 'Vous êtes hors ligne — affichage des données en cache.',
+      tabHome: 'Accueil',
+      tabServices: 'Services',
+      tabOrders: 'Commandes',
+      tabWallet: 'Portefeuille',
+      tabAccount: 'Compte',
+      heroGreeting: 'Bonjour,',
+      guestHeadline: 'Application Android GSM Elite',
+      guestSubtitle: 'Commandez vos services IMEI, FRP, location d’outils et gérez votre solde sur mobile.',
+      signInNow: 'Connexion',
+      createAccountNow: 'Créer un compte',
+      walletPassTitle: 'Pass Portefeuille',
+      quickLaunchersTitle: 'Accès rapide',
+      launcherImei: 'Déblocage IMEI',
+      launcherImeiSub: 'Apple · Samsung · Xiaomi',
+      launcherFrp: 'Google FRP',
+      launcherFrpSub: 'Suppression directe',
+      launcherRentals: 'Location d’outils',
+      launcherRentalsSub: 'UnlockTool · Chimera',
+      launcherRemote: 'Remote USB',
+      launcherRemoteSub: 'USB Redirector',
+      featuredTitle: 'Services populaires',
+      featuredSeeAll: 'Tout voir',
+      supportStripTitle: 'Support technique direct',
+      supportStripSub: 'Assistance WhatsApp & Telegram',
+      activeOrdersCount: (count) => `${count} actives`,
+      allOrdersFilter: 'Toutes',
+      orderSubmittedToast: 'Commande envoyée ! Suivez son avancée dans Commandes.',
+      orderInsufficientBalance: 'Votre solde est insuffisant pour ce service.',
+      goToWalletToTopUp: 'Recharger le portefeuille',
+      orderSheetTitle: 'Confirmer la commande',
+      installGuideTitle: 'Installer GSM Elite sur Android',
+      installGuideSubtitle: 'Ajoutez GSM Elite à votre écran d’accueil Android pour une expérience applicative dédiée.',
+      installGuideAndroidStep1: 'Ouvrez cette page dans Chrome sur votre téléphone Android.',
+      installGuideAndroidStep2: 'Appuyez sur le menu (⋮) en haut à droite.',
+      installGuideAndroidStep3: 'Sélectionnez « Installer l’application » ou « Ajouter à l’écran d’accueil ».',
+      installGuideIosStep1: 'Appuyez sur le bouton Partager en bas de Safari.',
+      installGuideIosStep2: 'Choisissez « Sur l’écran d’accueil ».',
+      installGuideDesktopHint: 'Sur ordinateur, cliquez sur l’icône d’installation dans la barre d’adresse.',
+      copyAppLink: 'Copier le lien',
+      appPreferencesTitle: 'Préférences de l’application',
+      noFeaturedYet: 'Les services publiés apparaîtront ici automatiquement.',
+      refreshBtn: 'Actualiser',
     },
   },
 
@@ -2101,6 +2893,82 @@ export const translations: Record<Language, TranslationDict> = {
       ctaBrowse: 'Explorar servicios',
       ctaLogin: 'Iniciar sesión',
       heroImgAlt: 'Conexión del smartphone al ordenador mediante cable USB para reparación remota',
+      slider: {
+        prevAria: 'Diapositiva anterior',
+        nextAria: 'Siguiente diapositiva',
+        imeiUnlock: {
+          tabLabel: 'Liberación IMEI',
+          kicker: '01. Liberación Oficial de Red',
+          title: 'Liberación de operadores mediante número IMEI',
+          desc: 'Desbloquea de forma oficial iPhone, Samsung, Xiaomi y Motorola por servidor mediante IMEI sin programas adicionales ni pérdida de garantía.',
+          highlights: [
+            'Desbloqueo permanente de fábrica vía servidor IMEI',
+            'Cobertura amplia para operadores de todo el mundo',
+            'Seguimiento instantáneo del estado en tu cuenta',
+          ],
+          brandsLabel: 'Apple · Samsung · Xiaomi · Motorola · Operadores Globales',
+          cta: 'Explorar liberaciones IMEI',
+        },
+        frpBypass: {
+          tabLabel: 'FRP Google por IMEI',
+          kicker: '02. Eliminación Oficial Google FRP',
+          title: 'Eliminación de cuentas Google (FRP) por IMEI',
+          desc: 'Remueve el bloqueo FRP de Google de manera segura y directa mediante IMEI o número de serie en Samsung, Honor, Huawei y más.',
+          highlights: [
+            'Proceso directo por IMEI o serie sin flasheos riesgosos',
+            'Compatible con las últimas versiones de Android',
+            'Sin alterar el firmware ni comprometer el equipo',
+          ],
+          brandsLabel: 'Samsung · Honor · Huawei · Xiaomi · Infinix',
+          cta: 'Ver servicios Google FRP',
+        },
+        toolRental: {
+          tabLabel: 'Alquiler de herramientas',
+          kicker: '03. Alquiler de herramientas técnicas',
+          title: 'Alquiler de las herramientas GSM más populares',
+          desc: 'Alquila cuentas y activaciones de herramientas profesionales por horas o días con entrega rápida y sin costosas licencias anuales.',
+          cta: 'Ver alquiler de herramientas',
+          tools: [
+            {
+              name: 'UnlockTool',
+              duration: 'Alquiler 6 / 12 / 24h',
+              desc: 'La herramienta líder para eliminar FRP, desbloquear bootloader y remover Mi Account.',
+            },
+            {
+              name: 'Chimera Tool',
+              duration: 'Activación rápida',
+              desc: 'Reparación avanzada, lectura de códigos y servicio de red para Samsung, Xiaomi y Huawei.',
+            },
+            {
+              name: 'Cheetah Tool Pro',
+              duration: 'Alquiler flexible',
+              desc: 'Flasheo de firmware y liberación de seguridad para procesadores MTK, Qualcomm y SPD.',
+            },
+          ],
+        },
+      },
+      about: {
+        kicker: 'Sobre nosotros',
+        title: 'Tu plataforma confiable para servicios GSM, alquiler de herramientas y software',
+        p1: 'Somos un equipo especializado en software móvil e ingeniería digital que ofrece a técnicos, talleres y usuarios un portal rápido para liberación por IMEI, eliminación FRP de Google, alquiler de herramientas y reparación USB remota.',
+        p2: 'Con conexión directa a servidores globales y una billetera transparente ($1 = 1 Crédito), cada pedido cuenta con seguimiento en vivo y soporte directo.',
+        ctaServices: 'Explorar todos los servicios',
+        ctaSupport: 'Contactar soporte',
+        pillars: [
+          {
+            title: 'Ejecución directa y automatizada',
+            desc: 'Conectados directamente a servidores verificados para procesamiento rápido en tiempo real.',
+          },
+          {
+            title: 'Precios claros en créditos',
+            desc: 'Sistema sencillo ($1 = 1 Crédito) con reembolso automático si un pedido no puede completarse.',
+          },
+          {
+            title: 'Soporte técnico continuo',
+            desc: 'Atención directa por WhatsApp y Telegram para seguimiento de pedidos y recargas.',
+          },
+        ],
+      },
       categories: {
         remoteTitle: 'Remote USB',
         remoteDesc: 'Reparación en vivo y eliminación de FRP compartiendo puerto USB',
@@ -2131,12 +2999,40 @@ export const translations: Record<Language, TranslationDict> = {
         devDesc: 'Diseñamos y programamos sitios web rápidos, tiendas online y paneles de gestión, junto con aplicaciones móviles para Android y iPhone integradas con APIs y pasarelas de pago.',
         devImgAlt: 'Estudio de desarrollo mostrando aplicación web y prototipos móviles Android y iPhone',
         devFeatures: ['Sitios Web y Plataformas SaaS', 'Aplicaciones Android y iPhone (iOS)', 'Tiendas Online y Paneles Admin', 'Integración de APIs y Pagos'],
+        devStatements: [
+          {
+            title: 'Arquitectura moderna y alto rendimiento',
+            text: 'Desarrollamos plataformas web y aplicaciones móviles veloces, estables y adaptadas a cada pantalla.',
+          },
+          {
+            title: 'Diseño a medida y control administrativo',
+            text: 'Interfaces modernas combinadas con paneles claros para administrar pedidos, clientes y reportes.',
+          },
+          {
+            title: 'Pagos e integraciones API seguras',
+            text: 'Integración fluida con bases de datos en la nube, pasarelas de pago y APIs externas.',
+          },
+        ],
         devCta: 'Explorar servicios de desarrollo',
         socialKicker: '02. Recuperación de Cuentas Sociales',
         socialTitle: 'Recuperación de cuentas de redes sociales bloqueadas o restringidas',
         socialDesc: 'Especialistas en levantar bloqueos, suspensiones y restricciones en redes sociales y mensajería mediante apelaciones formales y protección de cuenta tras la recuperación.',
         socialImgAlt: 'Interfaz de verificación de seguridad y recuperación de cuentas en móvil y portátil',
         socialPlatforms: ['Instagram y Facebook', 'TikTok y Snapchat', 'WhatsApp bloqueado', 'YouTube y X (Twitter)'],
+        socialStatements: [
+          {
+            title: 'Análisis del bloqueo y apelaciones formales',
+            text: 'Evaluamos la causa de la suspensión y redactamos solicitudes oficiales acordes a las políticas de cada red.',
+          },
+          {
+            title: 'Confidencialidad absoluta de tus datos',
+            text: 'Toda la información de tu cuenta se maneja bajo estricta privacidad y sin compartirse con terceros.',
+          },
+          {
+            title: 'Protección integral tras la recuperación',
+            text: 'Configuramos verificación en dos pasos y revisamos permisos para evitar bloqueos futuros.',
+          },
+        ],
         socialCta: 'Explorar recuperación de cuentas',
         secondaryCta: 'Crear cuenta para solicitar',
       },
@@ -2533,9 +3429,117 @@ export const translations: Record<Language, TranslationDict> = {
       customFieldsOptionalToggle: 'Opcional',
       customFieldsPickGroupHint: 'Elige un grupo específico arriba para configurar su sección y campos personalizados.',
       colOrderInputs: 'Datos del pedido',
+      tabAddedApis: 'Added APIs',
+      addedApisTitle: 'Added APIs',
+      addedApisSubtitle: 'Consulta las APIs agregadas y sus empresas proveedoras, visualiza todos sus servicios en una tabla o agrega una nueva API.',
+      addNewApiBtn: 'Add new api',
+      addNewApiModalTitle: 'Agregar nueva API',
+      addNewApiModalSubtitle: 'Ingresa el nombre de la empresa proveedora y los datos de conexión para guardar la API.',
+      apiCompanyNameLabel: 'Nombre de la empresa proveedora',
+      apiCompanyNamePlaceholder: 'Ej. RegionUnlocker, GSM Server',
+      apiSourceNameLabel: 'Nombre de API / Grupo predeterminado (Opcional)',
+      saveApiBtn: 'Guardar datos de API',
+      savingApiBtn: 'Verificando y guardando...',
+      addedApisListTitle: 'Lista de APIs agregadas',
+      addedApisListCount: (count) => `${count} APIs`,
+      addedApisEmptyTitle: 'Aún no hay APIs agregadas',
+      addedApisEmptyDesc: 'Haz clic en Add new api para guardar tu primera API y explorar sus servicios.',
+      selectApiPromptTitle: 'Selecciona una API de la lista',
+      selectApiPromptDesc: 'Elige cualquier API de la lista para ver todos sus servicios organizados en una tabla.',
+      apiCompanyLabel: 'Empresa proveedora:',
+      apiServicesTableTitle: 'Servicios de la API',
+      apiRefreshServicesBtn: 'Actualizar servicios',
+      apiOpenInWorkbenchBtn: 'Publicar y configurar campos',
+      apiGroupFilterAll: 'Todos los grupos',
+      apiColId: 'ID API',
+      apiColService: 'Servicio y detalles',
+      apiColGroup: 'Grupo',
+      apiColDelivery: 'Tiempo',
+      apiColBasePrice: 'Precio original',
+      apiColSellPrice: 'Precio de venta',
+      apiColPublishState: 'Estado tienda',
+      apiStatusPublished: 'Publicado',
+      apiStatusNotPublished: 'Solo en API',
+      apiSearchServicesPlaceholder: 'Buscar servicios por nombre, ID o grupo...',
+      apiServicesLoading: 'Cargando servicios de la API...',
+      apiPrimaryDhruBadge: 'API Principal',
+      apiShowMoreServices: (remaining) => `Mostrar más (${remaining} restantes)`,
+      apiSaveSuccessMsg: (company, count) => `API de "${company}" guardada (${count} servicios). Selecciónala en la lista para ver todos sus servicios.`,
+      apiTemplateColHeader: 'Plantilla',
+      apiSelectedGroupsTemplatesTitle: 'Categoría y plantilla por grupo seleccionado',
+      apiSelectedGroupsTemplatesDesc: 'Elige la plantilla de campos adecuada para cada grupo seleccionado antes de publicar.',
+      apiTemplateCustomOption: 'Plantilla personalizada...',
+      apiCustomizeFieldsBtn: 'Personalizar campos',
+      apiNoGroupSelectedForPublish: 'Selecciona uno o más servicios en la tabla inferior para asignar la plantilla de cada grupo.',
+      apiUnpublishDeleteBtn: 'Eliminar de la tienda',
+      apiUnpublishSelectedBtn: (count) => `Eliminar publicados (${count})`,
+      apiUnpublishingBtn: 'Eliminando de la tienda...',
     },
     footer: {
+      aboutText: 'Plataforma especializada en liberación por IMEI, eliminación FRP de Google, alquiler de herramientas GSM, reparación USB remota y desarrollo web/móvil.',
+      quickLinksTitle: 'Enlaces rápidos',
+      linkHome: 'Inicio',
+      linkAbout: 'Sobre nosotros',
+      linkServices: 'Catálogo de servicios',
+      linkRegister: 'Crear cuenta',
+      linkDashboard: 'Panel de control',
+      supportTitle: 'Soporte y contacto directo',
+      supportDesc: 'Comunícate con nuestro equipo técnico en WhatsApp o Telegram para consultas, pedidos y recargas:',
+      supportPhoneLabel: 'Número oficial de soporte',
+      whatsappSupport: 'Soporte WhatsApp',
+      telegramSupport: 'Soporte Telegram',
       copyright: '© 2026 GSM ELITE HUB • Portal de servicios GSM por servidor y USB remoto',
+    },
+    appMode: {
+      openAppBtn: 'App Android',
+      openAppShort: 'App',
+      installAppBtn: 'Instalar App Android',
+      installAppShort: 'Instalar',
+      installedBadge: 'App instalada',
+      backToWeb: 'Versión Web',
+      offlineBanner: 'Estás sin conexión — mostrando datos guardados.',
+      tabHome: 'Inicio',
+      tabServices: 'Servicios',
+      tabOrders: 'Pedidos',
+      tabWallet: 'Cartera',
+      tabAccount: 'Cuenta',
+      heroGreeting: 'Hola,',
+      guestHeadline: 'App Android GSM Elite',
+      guestSubtitle: 'Solicita servicios IMEI, FRP, alquiler de herramientas y gestiona tu saldo desde tu móvil.',
+      signInNow: 'Iniciar sesión',
+      createAccountNow: 'Crear cuenta',
+      walletPassTitle: 'Tarjeta de Cartera',
+      quickLaunchersTitle: 'Acceso rápido',
+      launcherImei: 'Liberación IMEI',
+      launcherImeiSub: 'Apple · Samsung · Xiaomi',
+      launcherFrp: 'Google FRP',
+      launcherFrpSub: 'Eliminación directa',
+      launcherRentals: 'Alquiler herramientas',
+      launcherRentalsSub: 'UnlockTool · Chimera',
+      launcherRemote: 'Remote USB',
+      launcherRemoteSub: 'USB Redirector',
+      featuredTitle: 'Servicios destacados',
+      featuredSeeAll: 'Ver todo',
+      supportStripTitle: 'Soporte técnico directo',
+      supportStripSub: 'Ayuda por WhatsApp y Telegram',
+      activeOrdersCount: (count) => `${count} activos`,
+      allOrdersFilter: 'Todos',
+      orderSubmittedToast: '¡Pedido enviado! Sigue el estado en la pestaña Pedidos.',
+      orderInsufficientBalance: 'Saldo insuficiente para completar este servicio.',
+      goToWalletToTopUp: 'Recargar en Cartera',
+      orderSheetTitle: 'Confirmar pedido',
+      installGuideTitle: 'Instalar GSM Elite en Android',
+      installGuideSubtitle: 'Instala GSM Elite en tu pantalla de inicio Android para usarla como una app independiente.',
+      installGuideAndroidStep1: 'Abre esta página en Chrome desde tu teléfono Android.',
+      installGuideAndroidStep2: 'Toca el menú del navegador (⋮) en la esquina superior.',
+      installGuideAndroidStep3: 'Elige "Instalar aplicación" o "Añadir a pantalla de inicio".',
+      installGuideIosStep1: 'Toca el botón Compartir en la parte inferior de Safari.',
+      installGuideIosStep2: 'Selecciona "Añadir a pantalla de inicio".',
+      installGuideDesktopHint: 'En escritorio, haz clic en el icono de instalación en la barra de direcciones.',
+      copyAppLink: 'Copiar enlace',
+      appPreferencesTitle: 'Preferencias de la App',
+      noFeaturedYet: 'Los servicios publicados aparecerán aquí automáticamente.',
+      refreshBtn: 'Actualizar',
     },
   },
 };

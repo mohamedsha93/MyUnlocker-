@@ -18,7 +18,8 @@
 }
 
 @layer base {
-  :root {
+  :root,
+  html.light {
     color-scheme: light;
     --gsm-bg: #F6F7F9;
     --gsm-admin-bg: #EEF1F4;
@@ -35,7 +36,7 @@
     --gsm-border-strong: rgba(23, 23, 23, 0.18);
   }
 
-  .dark {
+  html.dark {
     color-scheme: dark;
     --gsm-bg: #1B1717;
     --gsm-admin-bg: #151212;

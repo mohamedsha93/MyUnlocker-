@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GSM Elite Hub</string>
+    <string name="title_activity_main">GSM Elite Hub</string>
+    <string name="package_name">com.gsmelite.hub</string>
+    <string name="custom_url_scheme">com.gsmelite.hub</string>
+</resources>

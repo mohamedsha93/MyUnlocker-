@@ -38,6 +38,7 @@ interface DhruConfig {
 
 interface CustomApiSourceRecord {
   id: string;
+  companyName: string;
   serviceGroupName: string;
   apiType: CustomApiType;
   apiUrl: string;
@@ -91,8 +92,74 @@ let firebaseCertCache: FirebaseCertCache = { certs: {}, expiresAt: 0 };
 // Server-side in-memory DHRU config (never exposed back to clients in plaintext)
 let runtimeDhruConfig: { apiUrl: string; username: string; apiKey: string } | null = null;
 
-// Server-side in-memory Custom Named API Sources (never exposes raw API keys back to clients)
+// Server-side Custom Named API Sources (never exposes raw API keys back to clients)
 const customApiSources = new Map<string, CustomApiSourceRecord>();
+const CUSTOM_APIS_STORE_PATH = path.join(process.cwd(), ".data", "custom-apis.json");
+
+function deriveCompanyNameFromUrl(apiUrl: string, fallback = "Custom Provider"): string {
+  try {
+    const host = new URL(apiUrl).hostname.replace(/^www\./i, "").trim();
+    if (!host) return fallback;
+    const base = host.split(".")[0] || host;
+    return (base.charAt(0).toUpperCase() + base.slice(1)).slice(0, 80);
+  } catch {
+    return fallback.slice(0, 80);
+  }
+}
+
+function saveCustomApiSourcesToDisk() {
+  try {
+    const dir = path.dirname(CUSTOM_APIS_STORE_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    }
+    const payload = Array.from(customApiSources.values());
+    fs.writeFileSync(CUSTOM_APIS_STORE_PATH, JSON.stringify(payload, null, 2), { encoding: "utf8", mode: 0o600 });
+  } catch (err) {
+    console.warn("Could not persist custom API sources to disk:", err);
+  }
+}
+
+function loadCustomApiSourcesFromDisk() {
+  try {
+    if (!fs.existsSync(CUSTOM_APIS_STORE_PATH)) return;
+    const raw = fs.readFileSync(CUSTOM_APIS_STORE_PATH, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return;
+    for (const entry of parsed) {
+      if (!entry || typeof entry !== "object") continue;
+      const apiUrl = String(entry.apiUrl || "").trim();
+      if (!apiUrl) continue;
+      const cleanId = String(entry.id || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 12);
+      if (!cleanId) continue;
+      const serviceGroupName = String(entry.serviceGroupName || "").trim().slice(0, 80) || deriveCompanyNameFromUrl(apiUrl);
+      const companyName =
+        String(entry.companyName || "").trim().slice(0, 80) ||
+        deriveCompanyNameFromUrl(apiUrl, serviceGroupName);
+      customApiSources.set(cleanId, {
+        id: cleanId,
+        companyName,
+        serviceGroupName,
+        apiType: entry.apiType === "dhru" || entry.apiType === "json" ? entry.apiType : "dhru",
+        apiUrl: apiUrl.replace(/\/+$/, ""),
+        username: String(entry.username || "").trim(),
+        apiKey: String(entry.apiKey || "").trim(),
+        authMode:
+          entry.authMode === "bearer" || entry.authMode === "header" || entry.authMode === "query"
+            ? entry.authMode
+            : "none",
+        authHeaderName: String(entry.authHeaderName || "X-API-Key").trim(),
+        httpMethod: entry.httpMethod === "POST" ? "POST" : "GET",
+        orderUrl: String(entry.orderUrl || "").trim(),
+        profitMargin: Math.min(500, Math.max(0, Number(entry.profitMargin) || 0)),
+        lastServiceCount: Math.max(0, Number(entry.lastServiceCount) || 0),
+        createdAt: String(entry.createdAt || new Date().toISOString()),
+      });
+    }
+  } catch (err) {
+    console.warn("Could not load custom API sources from disk:", err);
+  }
+}
 
 function seedCustomApiSourcesFromEnv() {
   const rawJson = (process.env.CUSTOM_API_SOURCES_JSON || "").trim();
@@ -108,14 +175,18 @@ function seedCustomApiSourcesFromEnv() {
         entry.apiType === "dhru" || entry.apiType === "json"
           ? entry.apiType
           : "json";
-      if (!serviceGroupName || !apiUrl) continue;
+      if ((!serviceGroupName && !entry.companyName) || !apiUrl) continue;
       const cleanId =
         String(entry.id || "")
           .replace(/[^a-zA-Z0-9_-]/g, "")
           .slice(0, 12) || crypto.randomBytes(5).toString("hex");
+      const companyName =
+        String(entry.companyName || "").trim().slice(0, 80) ||
+        deriveCompanyNameFromUrl(apiUrl, serviceGroupName || "Custom Provider");
       customApiSources.set(cleanId, {
         id: cleanId,
-        serviceGroupName,
+        companyName,
+        serviceGroupName: serviceGroupName || companyName,
         apiType,
         apiUrl: apiUrl.replace(/\/+$/, ""),
         username: String(entry.username || "").trim(),
@@ -137,6 +208,7 @@ function seedCustomApiSourcesFromEnv() {
   }
 }
 seedCustomApiSourcesFromEnv();
+loadCustomApiSourcesFromDisk();
 
 function isHttpUrl(value: string): boolean {
   if (!value) return false;
@@ -920,6 +992,7 @@ async function fetchDhruAllServices(
 function serializeCustomApiSource(src: CustomApiSourceRecord) {
   return {
     id: src.id,
+    companyName: src.companyName || deriveCompanyNameFromUrl(src.apiUrl, src.serviceGroupName),
     serviceGroupName: src.serviceGroupName,
     apiType: src.apiType,
     apiUrl: src.apiUrl,
@@ -1168,6 +1241,28 @@ async function startServer() {
 
   app.use(express.json());
 
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const origin = String(req.headers.origin || "");
+    const allowedOrigins = new Set([
+      "https://localhost",
+      "http://localhost",
+      "capacitor://localhost",
+    ]);
+    if (process.env.APP_URL) {
+      allowedOrigins.add(process.env.APP_URL.replace(/\/+$/, ""));
+    }
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+    }
+    if (req.method === "OPTIONS") {
+      return res.sendStatus(204);
+    }
+    next();
+  });
+
   // =========================================================================
   // Secondary Server (DHRU Fusion / RegionUnlocker) Endpoints
   // =========================================================================
@@ -1357,6 +1452,7 @@ async function startServer() {
   app.post("/api/admin/custom-apis", requireAdmin, async (req, res) => {
     try {
       const body = req.body || {};
+      const requestedCompanyName = String(body.companyName || "").trim().slice(0, 80);
       const requestedGroupName = String(body.serviceGroupName || "").trim().slice(0, 80);
 
       const apiType: CustomApiType =
@@ -1414,7 +1510,13 @@ async function startServer() {
       } catch {
         fallbackHostLabel = "Custom API";
       }
-      const serviceGroupName = requestedGroupName || existing?.serviceGroupName || fallbackHostLabel;
+      const companyName =
+        requestedCompanyName ||
+        existing?.companyName ||
+        requestedGroupName ||
+        deriveCompanyNameFromUrl(urlToValidate, fallbackHostLabel);
+      const serviceGroupName =
+        requestedGroupName || existing?.serviceGroupName || requestedCompanyName || fallbackHostLabel;
 
       const authMode: CustomApiAuthMode =
         body.authMode === "bearer" || body.authMode === "header" || body.authMode === "query"
@@ -1426,6 +1528,7 @@ async function startServer() {
 
       const candidateRecord: CustomApiSourceRecord = {
         id: sourceId,
+        companyName,
         serviceGroupName,
         apiType,
         apiUrl: nextUrl.replace(/\/+$/, ""),
@@ -1450,6 +1553,7 @@ async function startServer() {
 
       candidateRecord.lastServiceCount = fetched.services.length;
       customApiSources.set(sourceId, candidateRecord);
+      saveCustomApiSourcesToDisk();
 
       return res.json({
         success: true,
@@ -1485,7 +1589,10 @@ async function startServer() {
         });
       }
 
-      src.lastServiceCount = fetched.services.length;
+      if (src.lastServiceCount !== fetched.services.length) {
+        src.lastServiceCount = fetched.services.length;
+        saveCustomApiSourcesToDisk();
+      }
       return res.json({
         success: true,
         source: serializeCustomApiSource(src),
@@ -1509,15 +1616,20 @@ async function startServer() {
     if (req.body?.profitMargin !== undefined) {
       src.profitMargin = Math.min(500, Math.max(0, Number(req.body.profitMargin) || 0));
     }
+    if (typeof req.body?.companyName === "string" && req.body.companyName.trim()) {
+      src.companyName = req.body.companyName.trim().slice(0, 80);
+    }
     if (typeof req.body?.serviceGroupName === "string" && req.body.serviceGroupName.trim()) {
       src.serviceGroupName = req.body.serviceGroupName.trim().slice(0, 80);
     }
+    saveCustomApiSourcesToDisk();
     return res.json({ success: true, source: serializeCustomApiSource(src) });
   });
 
   app.delete("/api/admin/custom-apis/:id", requireAdmin, (req, res) => {
     const sourceId = String(req.params.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
     customApiSources.delete(sourceId);
+    saveCustomApiSourcesToDisk();
     return res.json({ success: true });
   });
 
