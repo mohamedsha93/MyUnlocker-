@@ -1,4 +1,4 @@
-name: Build Android APK & Google Play AAB
+name: Build Native Android APK & Google Play AAB
 
 on:
   push:
@@ -22,17 +22,12 @@ on:
 
 jobs:
   build-android:
-    name: Build Debug APK, Release APK & Play Store AAB
+    name: Build Native Debug APK, Release APK & Play Store AAB
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
 
       - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
@@ -43,37 +38,27 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Build web bundle for Capacitor Android
-        env:
-          VITE_API_BASE_URL: ${{ inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://ais-pre-azvbgq7e7slh5z7fbwgzik-167878997298.europe-west2.run.app' }}
-        run: npm run build
-
-      - name: Sync Capacitor Android project
+      - name: Prepare Gradle wrapper & Version
         run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
           chmod +x android/gradlew
-
-      - name: Update Android versionName and versionCode
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          VER_NAME="${{ inputs.version_name || '1.0.0' }}"
-          VER_CODE="${{ inputs.version_code || '1' }}"
-          sed -i "s/versionCode [0-9]*/versionCode ${VER_CODE}/" android/app/build.gradle
-          sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER_NAME="${{ inputs.version_name || '1.0.0' }}"
+            VER_CODE="${{ inputs.version_code || '1' }}"
+            sed -i "s/versionCode [0-9]*/versionCode ${VER_CODE}/" android/app/build.gradle
+            sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
+          fi
 
       - name: Build Debug APK (Direct USB / Phone Install)
         working-directory: android
-        run: ./gradlew assembleDebug
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://ais-pre-azvbgq7e7slh5z7fbwgzik-167878997298.europe-west2.run.app' }}
+        run: ./gradlew assembleDebug -PAPI_BASE_URL="$API_BASE_URL"
 
       - name: Build Unsigned Release APK & Google Play AAB
         working-directory: android
-        run: ./gradlew assembleRelease bundleRelease
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://ais-pre-azvbgq7e7slh5z7fbwgzik-167878997298.europe-west2.run.app' }}
+        run: ./gradlew assembleRelease bundleRelease -PAPI_BASE_URL="$API_BASE_URL"
 
       - name: Sign Release APK & AAB (if GitHub Keystore Secrets are configured)
         env:
