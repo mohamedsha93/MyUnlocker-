@@ -196,31 +196,64 @@ public class MainActivity extends AppCompatActivity {
     private void loadAllData() {
         swipeRefresh.setRefreshing(true);
         executor.execute(() -> {
+            String firstError = null;
+            UserProfile profile = userProfile;
+            List<GsmService> services = new ArrayList<>();
+            List<GsmOrder> orders = new ArrayList<>();
+            List<DepositRecord> deposits = new ArrayList<>();
+            boolean servicesLoaded = false;
+
             try {
                 String token = ensureFreshToken();
-                UserProfile profile = FirebaseApiClient.fetchOrCreateUserProfile(
-                        session.getUid(), session.getEmail(), token);
-                List<GsmService> services = FirebaseApiClient.fetchActiveServices(token);
-                List<GsmOrder> orders = FirebaseApiClient.fetchUserOrders(session.getUid(), token);
-                List<DepositRecord> deposits = FirebaseApiClient.fetchUserDeposits(session.getUid(), token);
-
-                mainHandler.post(() -> {
-                    swipeRefresh.setRefreshing(false);
-                    userProfile = profile;
-                    allServices.clear();
-                    allServices.addAll(services);
-                    allOrders.clear();
-                    allOrders.addAll(orders);
-                    allDeposits.clear();
-                    allDeposits.addAll(deposits);
-                    renderDashboard();
-                });
-            } catch (Exception e) {
-                mainHandler.post(() -> {
-                    swipeRefresh.setRefreshing(false);
-                    Toast.makeText(this, "تعذر تحديث البيانات: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
+                try {
+                    profile = FirebaseApiClient.fetchOrCreateUserProfile(
+                            session.getUid(), session.getEmail(), token);
+                } catch (Exception e) {
+                    firstError = e.getMessage();
+                }
+                try {
+                    services = FirebaseApiClient.fetchActiveServices(token);
+                    servicesLoaded = true;
+                } catch (Exception e) {
+                    if (firstError == null) firstError = e.getMessage();
+                }
+                try {
+                    orders = FirebaseApiClient.fetchUserOrders(session.getUid(), token);
+                } catch (Exception e) {
+                    if (firstError == null) firstError = e.getMessage();
+                }
+                try {
+                    deposits = FirebaseApiClient.fetchUserDeposits(session.getUid(), token);
+                } catch (Exception e) {
+                    if (firstError == null) firstError = e.getMessage();
+                }
+            } catch (Exception authErr) {
+                firstError = authErr.getMessage();
             }
+
+            final UserProfile finalProfile = profile;
+            final List<GsmService> finalServices = services;
+            final List<GsmOrder> finalOrders = orders;
+            final List<DepositRecord> finalDeposits = deposits;
+            final boolean finalServicesLoaded = servicesLoaded;
+            final String finalError = firstError;
+
+            mainHandler.post(() -> {
+                swipeRefresh.setRefreshing(false);
+                if (finalProfile != null) userProfile = finalProfile;
+                if (finalServicesLoaded) {
+                    allServices.clear();
+                    allServices.addAll(finalServices);
+                }
+                allOrders.clear();
+                allOrders.addAll(finalOrders);
+                allDeposits.clear();
+                allDeposits.addAll(finalDeposits);
+                renderDashboard();
+                if (finalError != null && !finalError.isEmpty()) {
+                    Toast.makeText(this, "تعذر تحديث بعض البيانات: " + finalError, Toast.LENGTH_LONG).show();
+                }
+            });
         });
     }
 

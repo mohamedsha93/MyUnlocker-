@@ -379,15 +379,15 @@ public class FirebaseApiClient {
                 .put("name", documentPath("users", uid))
                 .put("fields", fields);
 
-        JSONObject transform = new JSONObject()
-                .put("document", documentPath("users", uid))
-                .put("fieldTransforms", new JSONArray().put(
-                        new JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME")
-                ));
+        JSONArray updateTransforms = new JSONArray().put(
+                new JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME")
+        );
 
-        JSONArray writes = new JSONArray()
-                .put(new JSONObject().put("update", docObj))
-                .put(new JSONObject().put("transform", transform));
+        JSONArray writes = new JSONArray().put(
+                new JSONObject()
+                        .put("update", docObj)
+                        .put("updateTransforms", updateTransforms)
+        );
 
         requestJson(firestoreRoot() + "/documents:commit", "POST", new JSONObject().put("writes", writes).toString(), idToken, null);
     }
@@ -420,14 +420,19 @@ public class FirebaseApiClient {
     }
 
     public static List<GsmService> fetchActiveServices(String idToken) throws Exception {
-        String url = firestoreRoot() + "/documents/services?pageSize=300";
-        JSONObject res = requestJson(url, "GET", null, idToken, null);
-        JSONArray docs = res.optJSONArray("documents");
-        List<GsmService> list = new ArrayList<>();
-        if (docs == null) return list;
+        String url = firestoreRoot() + "/documents:runQuery";
+        JSONObject query = new JSONObject().put("structuredQuery", new JSONObject()
+                .put("from", new JSONArray().put(new JSONObject().put("collectionId", "services")))
+                .put("limit", 500));
 
-        for (int i = 0; i < docs.length(); i++) {
-            JSONObject doc = docs.getJSONObject(i);
+        JSONArray rows = requestJsonArray(url, "POST", query.toString(), idToken);
+        List<GsmService> list = new ArrayList<>();
+
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject row = rows.optJSONObject(i);
+            if (row == null) continue;
+            JSONObject doc = row.optJSONObject("document");
+            if (doc == null) continue;
             JSONObject f = doc.optJSONObject("fields");
             if (f == null) continue;
             String status = getStr(f, "status", "active");
@@ -563,15 +568,15 @@ public class FirebaseApiClient {
                 .put("name", documentPath("deposits", depId))
                 .put("fields", fields);
 
-        JSONObject transform = new JSONObject()
-                .put("document", documentPath("deposits", depId))
-                .put("fieldTransforms", new JSONArray().put(
-                        new JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME")
-                ));
+        JSONArray updateTransforms = new JSONArray().put(
+                new JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME")
+        );
 
-        JSONArray writes = new JSONArray()
-                .put(new JSONObject().put("update", docObj))
-                .put(new JSONObject().put("transform", transform));
+        JSONArray writes = new JSONArray().put(
+                new JSONObject()
+                        .put("update", docObj)
+                        .put("updateTransforms", updateTransforms)
+        );
 
         requestJson(firestoreRoot() + "/documents:commit", "POST", new JSONObject().put("writes", writes).toString(), idToken, null);
     }
@@ -625,23 +630,21 @@ public class FirebaseApiClient {
                 .put("type", strVal("deduction"))
                 .put("description", strVal(trunc("Android Order: " + service.name + " (" + summaryIdentifier + ")", 490)));
 
+        JSONArray createdAtTransform = new JSONArray().put(
+                new JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME")
+        );
+
         JSONArray writes = new JSONArray()
-                .put(new JSONObject().put("update", new JSONObject()
-                        .put("name", documentPath("orders", orderId))
-                        .put("fields", orderFields)))
-                .put(new JSONObject().put("transform", new JSONObject()
-                        .put("document", documentPath("orders", orderId))
-                        .put("fieldTransforms", new JSONArray().put(
-                                new JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME")
-                        ))))
-                .put(new JSONObject().put("update", new JSONObject()
-                        .put("name", documentPath("transactions", txId))
-                        .put("fields", txFields)))
-                .put(new JSONObject().put("transform", new JSONObject()
-                        .put("document", documentPath("transactions", txId))
-                        .put("fieldTransforms", new JSONArray().put(
-                                new JSONObject().put("fieldPath", "createdAt").put("setToServerValue", "REQUEST_TIME")
-                        ))));
+                .put(new JSONObject()
+                        .put("update", new JSONObject()
+                                .put("name", documentPath("orders", orderId))
+                                .put("fields", orderFields))
+                        .put("updateTransforms", createdAtTransform))
+                .put(new JSONObject()
+                        .put("update", new JSONObject()
+                                .put("name", documentPath("transactions", txId))
+                                .put("fields", txFields))
+                        .put("updateTransforms", createdAtTransform));
 
         requestJson(firestoreRoot() + "/documents:commit", "POST", new JSONObject().put("writes", writes).toString(), idToken, null);
 
