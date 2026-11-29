@@ -1,25 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Primary Brand & Distinctive App Palette -->
-    <color name="brand_copper">#E07336</color>
-    <color name="brand_copper_dark">#B8541E</color>
-    <color name="brand_emerald">#10B981</color>
-    <color name="brand_emerald_dark">#059669</color>
-    <color name="brand_navy">#0F172A</color>
-    <color name="brand_obsidian">#141111</color>
-    <color name="brand_charcoal">#1F1B1B</color>
+    <!-- Monochrome Obsidian, Silver & Mint Accent Palette (Matched to Reference UI) -->
+    <color name="brand_obsidian">#141619</color>
+    <color name="brand_charcoal">#1E2228</color>
+    <color name="brand_mint">#34D399</color>
+    <color name="brand_mint_dark">#059669</color>
+    <color name="brand_mint_soft">#D1FAE5</color>
 
-    <!-- Light Surface Palette for Auth & Main App -->
-    <color name="surface_bg">#F4F6F9</color>
+    <!-- Cool Silver / Alabaster Surfaces -->
+    <color name="surface_bg">#F2F4F7</color>
     <color name="surface_card">#FFFFFF</color>
-    <color name="surface_muted">#EEF2F6</color>
-    <color name="border_subtle">#E2E8F0</color>
+    <color name="surface_muted">#EAECEF</color>
+    <color name="border_subtle">#E2E5EA</color>
 
     <!-- Text Hierarchy -->
-    <color name="text_primary">#0F172A</color>
-    <color name="text_secondary">#475569</color>
+    <color name="text_primary">#141619</color>
+    <color name="text_secondary">#64748B</color>
     <color name="text_muted">#94A3B8</color>
-    <color name="text_on_dark">#F8FAFC</color>
+    <color name="text_on_dark">#FFFFFF</color>
 
     <!-- Status Semantics -->
     <color name="status_pending_bg">#FEF3C7</color>
@@ -27,12 +25,17 @@
     <color name="status_processing_bg">#DBEAFE</color>
     <color name="status_processing_fg">#1D4ED8</color>
     <color name="status_completed_bg">#D1FAE5</color>
-    <color name="status_completed_fg">#047857</color>
+    <color name="status_completed_fg">#059669</color>
     <color name="status_failed_bg">#FEE2E2</color>
     <color name="status_failed_fg">#B91C1C</color>
 
-    <!-- Required Legacy Aliases -->
-    <color name="colorPrimary">@color/brand_navy</color>
+    <!-- Aliases for compatibility -->
+    <color name="brand_navy">@color/brand_obsidian</color>
+    <color name="brand_copper">@color/brand_mint</color>
+    <color name="brand_copper_dark">@color/brand_mint_dark</color>
+    <color name="brand_emerald">@color/brand_mint</color>
+    <color name="brand_emerald_dark">@color/brand_mint_dark</color>
+    <color name="colorPrimary">@color/brand_obsidian</color>
     <color name="colorPrimaryDark">@color/brand_obsidian</color>
-    <color name="colorAccent">@color/brand_copper</color>
+    <color name="colorAccent">@color/brand_mint</color>
 </resources>

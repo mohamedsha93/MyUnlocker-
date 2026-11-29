@@ -13,6 +13,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.RadioGroup;
@@ -23,7 +25,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.gsmelite.hub.adapter.DepositListAdapter;
 import com.gsmelite.hub.adapter.OrderListAdapter;
 import com.gsmelite.hub.adapter.ServiceListAdapter;
@@ -54,17 +55,22 @@ public class MainActivity extends AppCompatActivity {
     private final List<DepositRecord> allDeposits = new ArrayList<>();
 
     private String selectedCategory = "ALL";
+    private String selectedHomeScope = "ALL";
     private String selectedOrderStatus = "ALL";
     private String searchQuery = "";
 
     private SwipeRefreshLayout swipeRefresh;
     private LinearLayout tabHome, tabServices, tabOrders, tabWallet;
-    private TextView tvHeaderEmail, tvHeaderBalance, tvHomeBalance, tvHomeStats;
+    private TextView tvSelectedHubScope, tvHeaderEmail, tvHeaderBalance, tvHomeBalance, tvHomeStats;
+    private TextView tvMetricServicesCount, tvMetricOrdersCount;
     private TextView tvServicesCount, tvServicesEmpty, tvOrdersEmpty, tvDepositsEmpty;
     private TextView tvWalletUserName, tvWalletUserBalance;
     private LinearLayout layoutCategoryChips;
     private EditText etSearchServices;
     private Button btnOrderAll, btnOrderPending, btnOrderProcessing, btnOrderCompleted, btnOrderFailed;
+
+    private ImageButton btnCircleUnlock, btnCircleFrp, btnCircleIcloud, btnCircleSocial, btnCircleDev;
+    private ImageView navIconHome, navIconServices, navIconOrders, navIconWallet;
 
     private ServiceListAdapter featuredAdapter;
     private ServiceListAdapter allServicesAdapter;
@@ -86,6 +92,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         bindViews();
         setupListeners();
+        switchTab(R.id.navBtnHome);
         loadAllData();
     }
 
@@ -96,10 +103,14 @@ public class MainActivity extends AppCompatActivity {
         tabOrders = findViewById(R.id.tabOrders);
         tabWallet = findViewById(R.id.tabWallet);
 
+        tvSelectedHubScope = findViewById(R.id.tvSelectedHubScope);
         tvHeaderEmail = findViewById(R.id.tvHeaderEmail);
         tvHeaderBalance = findViewById(R.id.tvHeaderBalance);
         tvHomeBalance = findViewById(R.id.tvHomeBalance);
         tvHomeStats = findViewById(R.id.tvHomeStats);
+        tvMetricServicesCount = findViewById(R.id.tvMetricServicesCount);
+        tvMetricOrdersCount = findViewById(R.id.tvMetricOrdersCount);
+
         tvServicesCount = findViewById(R.id.tvServicesCount);
         tvServicesEmpty = findViewById(R.id.tvServicesEmpty);
         tvOrdersEmpty = findViewById(R.id.tvOrdersEmpty);
@@ -115,6 +126,17 @@ public class MainActivity extends AppCompatActivity {
         btnOrderProcessing = findViewById(R.id.btnOrderProcessing);
         btnOrderCompleted = findViewById(R.id.btnOrderCompleted);
         btnOrderFailed = findViewById(R.id.btnOrderFailed);
+
+        btnCircleUnlock = findViewById(R.id.btnCircleUnlock);
+        btnCircleFrp = findViewById(R.id.btnCircleFrp);
+        btnCircleIcloud = findViewById(R.id.btnCircleIcloud);
+        btnCircleSocial = findViewById(R.id.btnCircleSocial);
+        btnCircleDev = findViewById(R.id.btnCircleDev);
+
+        navIconHome = findViewById(R.id.navIconHome);
+        navIconServices = findViewById(R.id.navIconServices);
+        navIconOrders = findViewById(R.id.navIconOrders);
+        navIconWallet = findViewById(R.id.navIconWallet);
 
         ListView lvFeatured = findViewById(R.id.lvFeaturedServices);
         ListView lvAll = findViewById(R.id.lvAllServices);
@@ -135,25 +157,40 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
-        bottomNav.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            switchTab(id);
-            return true;
-        });
+        findViewById(R.id.navBtnHome).setOnClickListener(v -> switchTab(R.id.navBtnHome));
+        findViewById(R.id.navBtnServices).setOnClickListener(v -> switchTab(R.id.navBtnServices));
+        findViewById(R.id.navBtnOrders).setOnClickListener(v -> switchTab(R.id.navBtnOrders));
+        findViewById(R.id.navBtnWallet).setOnClickListener(v -> switchTab(R.id.navBtnWallet));
 
         swipeRefresh.setOnRefreshListener(this::loadAllData);
         findViewById(R.id.btnRefreshAll).setOnClickListener(v -> loadAllData());
 
-        findViewById(R.id.btnQuickServices).setOnClickListener(v -> {
-            bottomNav.setSelectedItemId(R.id.nav_services);
-            switchTab(R.id.nav_services);
-        });
+        findViewById(R.id.btnQuickServices).setOnClickListener(v -> switchTab(R.id.navBtnServices));
         findViewById(R.id.btnQuickDeposit).setOnClickListener(v -> openDepositDialog());
-        findViewById(R.id.btnOpenDepositDialog).setOnClickListener(v -> openDepositDialog());
+        findViewById(R.id.btnTileOrders).setOnClickListener(v -> switchTab(R.id.navBtnOrders));
         findViewById(R.id.btnQuickSupport).setOnClickListener(v -> callSupport());
+
+        findViewById(R.id.btnServicesBackHome).setOnClickListener(v -> switchTab(R.id.navBtnHome));
+        findViewById(R.id.btnServicesToOrders).setOnClickListener(v -> switchTab(R.id.navBtnOrders));
+
+        findViewById(R.id.btnOpenDepositDialog).setOnClickListener(v -> openDepositDialog());
         findViewById(R.id.btnContactSupport).setOnClickListener(v -> callSupport());
         findViewById(R.id.btnLogout).setOnClickListener(v -> logoutUser());
+
+        // Top 5 Circular Category Selectors
+        btnCircleUnlock.setOnClickListener(v -> selectHomeScope("UNLOCK", "فك الشفرات و IMEI", btnCircleUnlock));
+        btnCircleFrp.setOnClickListener(v -> selectHomeScope("FRP", "تخطي حساب جوجل FRP", btnCircleFrp));
+        btnCircleIcloud.setOnClickListener(v -> selectHomeScope("ICLOUD", "تخطي iCloud", btnCircleIcloud));
+        btnCircleSocial.setOnClickListener(v -> selectHomeScope("SOCIAL", "استرجاع حسابات التواصل", btnCircleSocial));
+        btnCircleDev.setOnClickListener(v -> selectHomeScope("DEV", "تطوير التطبيقات والمواقع", btnCircleDev));
+
+        findViewById(R.id.cardPromoBanner).setOnClickListener(v -> {
+            switchTab(R.id.navBtnServices);
+            etSearchServices.setText("");
+            selectedCategory = "ALL";
+            buildCategoryChips();
+            applyServiceFilters();
+        });
 
         etSearchServices.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -171,11 +208,45 @@ public class MainActivity extends AppCompatActivity {
         btnOrderFailed.setOnClickListener(v -> setOrderFilter("failed"));
     }
 
-    private void switchTab(int navId) {
-        tabHome.setVisibility(navId == R.id.nav_home ? View.VISIBLE : View.GONE);
-        tabServices.setVisibility(navId == R.id.nav_services ? View.VISIBLE : View.GONE);
-        tabOrders.setVisibility(navId == R.id.nav_orders ? View.VISIBLE : View.GONE);
-        tabWallet.setVisibility(navId == R.id.nav_wallet ? View.VISIBLE : View.GONE);
+    private void selectHomeScope(String scopeKey, String titleLabel, ImageButton activeBtn) {
+        if (scopeKey.equals(selectedHomeScope)) {
+            selectedHomeScope = "ALL";
+            tvSelectedHubScope.setText("اختر القسم • GSM ELITE");
+        } else {
+            selectedHomeScope = scopeKey;
+            tvSelectedHubScope.setText("القسم المحدد • " + titleLabel);
+        }
+
+        ImageButton[] allBtns = {btnCircleUnlock, btnCircleFrp, btnCircleIcloud, btnCircleSocial, btnCircleDev};
+        for (ImageButton b : allBtns) {
+            boolean isSel = !"ALL".equals(selectedHomeScope) && b == activeBtn;
+            b.setBackgroundResource(isSel ? R.drawable.bg_circle_dark : R.drawable.bg_circle_light);
+            b.setColorFilter(ContextCompat.getColor(
+                    this, isSel ? R.color.text_on_dark : R.color.brand_obsidian));
+        }
+        renderFeaturedList();
+    }
+
+    private void switchTab(int navBtnId) {
+        tabHome.setVisibility(navBtnId == R.id.navBtnHome ? View.VISIBLE : View.GONE);
+        tabServices.setVisibility(navBtnId == R.id.navBtnServices ? View.VISIBLE : View.GONE);
+        tabOrders.setVisibility(navBtnId == R.id.navBtnOrders ? View.VISIBLE : View.GONE);
+        tabWallet.setVisibility(navBtnId == R.id.navBtnWallet ? View.VISIBLE : View.GONE);
+
+        styleNavIcon(navIconHome, navBtnId == R.id.navBtnHome);
+        styleNavIcon(navIconServices, navBtnId == R.id.navBtnServices);
+        styleNavIcon(navIconOrders, navBtnId == R.id.navBtnOrders);
+        styleNavIcon(navIconWallet, navBtnId == R.id.navBtnWallet);
+    }
+
+    private void styleNavIcon(ImageView icon, boolean active) {
+        if (active) {
+            icon.setBackgroundResource(R.drawable.bg_circle_dark);
+            icon.setColorFilter(ContextCompat.getColor(this, R.color.text_on_dark));
+        } else {
+            icon.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            icon.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary));
+        }
     }
 
     private String ensureFreshToken() throws Exception {
@@ -267,18 +338,41 @@ public class MainActivity extends AppCompatActivity {
                         ? userProfile.displayName : userProfile.email)
         );
         tvHeaderEmail.setText(userProfile.email);
-        tvHomeStats.setText("الخدمات المتوفرة: " + allServices.size() + "  •  طلباتي: " + allOrders.size());
+        tvHomeStats.setText(allServices.size() + " خدمة متوفرة • " + allOrders.size() + " طلب مسجل");
+        tvMetricServicesCount.setText(String.valueOf(allServices.size()));
+        tvMetricOrdersCount.setText(String.valueOf(allOrders.size()));
 
-        List<GsmService> featured = allServices.size() > 8
-                ? new ArrayList<>(allServices.subList(0, 8))
-                : new ArrayList<>(allServices);
-        featuredAdapter.setItems(featured);
-
+        renderFeaturedList();
         buildCategoryChips();
         applyServiceFilters();
         applyOrderFilter();
         depositsAdapter.setItems(allDeposits);
         tvDepositsEmpty.setVisibility(allDeposits.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void renderFeaturedList() {
+        List<GsmService> matches = new ArrayList<>();
+        for (GsmService s : allServices) {
+            if ("ALL".equals(selectedHomeScope)) {
+                matches.add(s);
+            } else {
+                String hay = (s.name + " " + s.category + " " + s.groupName + " " + s.description)
+                        .toLowerCase(Locale.ROOT);
+                boolean hit = false;
+                if ("UNLOCK".equals(selectedHomeScope) && (hay.contains("imei") || hay.contains("unlock") || hay.contains("شفر"))) hit = true;
+                else if ("FRP".equals(selectedHomeScope) && (hay.contains("frp") || hay.contains("google") || hay.contains("samsung") || hay.contains("xiaomi"))) hit = true;
+                else if ("ICLOUD".equals(selectedHomeScope) && (hay.contains("icloud") || hay.contains("apple") || hay.contains("fmi"))) hit = true;
+                else if ("SOCIAL".equals(selectedHomeScope) && (hay.contains("social") || hay.contains("instagram") || hay.contains("facebook") || hay.contains("tiktok") || hay.contains("تواصل"))) hit = true;
+                else if ("DEV".equals(selectedHomeScope) && (hay.contains("app") || hay.contains("web") || hay.contains("dev") || hay.contains("تطوير") || hay.contains("موقع"))) hit = true;
+                if (hit) matches.add(s);
+            }
+            if (matches.size() >= 10) break;
+        }
+        if (matches.isEmpty() && !allServices.isEmpty()) {
+            int max = Math.min(8, allServices.size());
+            matches.addAll(allServices.subList(0, max));
+        }
+        featuredAdapter.setItems(matches);
     }
 
     private void buildCategoryChips() {
@@ -305,7 +399,7 @@ public class MainActivity extends AppCompatActivity {
             chip.setText("ALL".equals(cat) ? "الكل" : cat);
 
             boolean active = cat.equalsIgnoreCase(selectedCategory);
-            chip.setBackgroundResource(active ? R.drawable.bg_btn_primary : R.drawable.bg_btn_outline);
+            chip.setBackgroundResource(active ? R.drawable.bg_btn_obsidian : R.drawable.bg_btn_outline);
             chip.setTextColor(ContextCompat.getColor(
                     this, active ? R.color.text_on_dark : R.color.text_primary));
 
@@ -348,7 +442,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void styleOrderFilterBtn(Button btn, boolean active) {
-        btn.setBackgroundResource(active ? R.drawable.bg_btn_primary : R.drawable.bg_btn_outline);
+        btn.setBackgroundResource(active ? R.drawable.bg_btn_obsidian : R.drawable.bg_btn_outline);
         btn.setTextColor(ContextCompat.getColor(
                 this, active ? R.color.text_on_dark : R.color.text_primary));
     }
@@ -370,11 +464,14 @@ public class MainActivity extends AppCompatActivity {
         }
         List<ServiceField> fallback = new ArrayList<>();
         String cat = (service.category + " " + service.name).toLowerCase(Locale.ROOT);
-        if (cat.contains("social") || cat.contains("instagram") || cat.contains("facebook") || cat.contains("tiktok")) {
+        if (cat.contains("social") || cat.contains("instagram") || cat.contains("facebook") || cat.contains("tiktok") || cat.contains("تواصل")) {
             fallback.add(new ServiceField("account_email", "البريد الإلكتروني أو الهاتف المرتبط بالحساب", "email", "name@example.com", true));
             fallback.add(new ServiceField("account_link", "اسم المستخدم أو رابط الحساب", "text", "@username", true));
             fallback.add(new ServiceField("recovery_notes", "تفاصيل إضافية (اختياري)", "textarea", "معلومات تساعد في استرجاع الحساب", false));
-        } else if (cat.contains("server") || cat.contains("tool") || cat.contains("license")) {
+        } else if (cat.contains("app") || cat.contains("web") || cat.contains("dev") || cat.contains("تطوير") || cat.contains("موقع")) {
+            fallback.add(new ServiceField("project_brief", "وصف المشروع / التطبيق المطلوب", "textarea", "اشرح فكرة التطبيق أو الموقع", true));
+            fallback.add(new ServiceField("contact_info", "رقم الواتساب أو البريد للتواصل", "text", "772654542", true));
+        } else if (cat.contains("server") || cat.contains("tool") || cat.contains("license") || cat.contains("rent")) {
             fallback.add(new ServiceField("username_or_email", "اسم المستخدم أو البريد المسجل", "text", "user@example.com", true));
         } else {
             fallback.add(new ServiceField("imei", "رقم IMEI أو السيريال (Serial Number)", "text", "أدخل 15 رقم IMEI أو السيريال", true));
@@ -386,18 +483,20 @@ public class MainActivity extends AppCompatActivity {
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_order_service, null);
         AlertDialog dialog = new AlertDialog.Builder(this).setView(dialogView).create();
 
+        TextView tvCat = dialogView.findViewById(R.id.tvDialogCategoryBadge);
         TextView tvTitle = dialogView.findViewById(R.id.tvDialogServiceTitle);
         TextView tvDesc = dialogView.findViewById(R.id.tvDialogServiceDesc);
         TextView tvPrice = dialogView.findViewById(R.id.tvDialogPriceInfo);
         TextView tvBal = dialogView.findViewById(R.id.tvDialogBalanceInfo);
         LinearLayout container = dialogView.findViewById(R.id.layoutDynamicOrderFields);
+        View btnBack = dialogView.findViewById(R.id.btnOrderDialogBack);
         Button btnCancel = dialogView.findViewById(R.id.btnCancelOrderDialog);
         Button btnConfirm = dialogView.findViewById(R.id.btnConfirmOrderDialog);
 
+        tvCat.setText(service.category != null && !service.category.isEmpty() ? service.category : "GSM");
         tvTitle.setText(service.name);
-        tvDesc.setText(service.description != null && !service.description.isEmpty()
-                ? service.description : (service.category + " • " + service.deliveryTime));
-        tvPrice.setText(String.format(Locale.US, "السعر: $%.2f", service.price));
+        tvDesc.setText(service.deliveryTime != null && !service.deliveryTime.isEmpty() ? service.deliveryTime : "Instant");
+        tvPrice.setText(String.format(Locale.US, "$%.2f", service.price));
         tvBal.setText(String.format(Locale.US, "رصيدك: $%.2f", userProfile.credits));
 
         List<ServiceField> fields = resolveEffectiveFields(service);
@@ -407,10 +506,10 @@ public class MainActivity extends AppCompatActivity {
             TextView lbl = new TextView(this);
             lbl.setText(f.label + (f.required ? " *" : ""));
             lbl.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-            lbl.setTextSize(13);
+            lbl.setTextSize(12);
             LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lblLp.topMargin = dpToPx(10);
+            lblLp.topMargin = dpToPx(8);
             lbl.setLayoutParams(lblLp);
             container.addView(lbl);
 
@@ -438,6 +537,7 @@ public class MainActivity extends AppCompatActivity {
             fieldInputs.put(f, et);
         }
 
+        btnBack.setOnClickListener(v -> dialog.dismiss());
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         btnConfirm.setOnClickListener(v -> {
             if (userProfile.credits < service.price) {

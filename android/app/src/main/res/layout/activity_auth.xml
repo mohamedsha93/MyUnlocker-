@@ -2,66 +2,82 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_auth_hero"
-    android:orientation="vertical">
+    android:background="@color/surface_bg"
+    android:orientation="vertical"
+    android:padding="18dp">
 
-    <!-- Distinctive Native Hero Header -->
+    <!-- Top Dark Metallic Brand Header Card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingLeft="24dp"
-        android:paddingTop="34dp"
-        android:paddingRight="24dp"
-        android:paddingBottom="26dp">
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_promo_metallic"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="20dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="GSM ELITE"
+                android:textColor="@color/brand_mint"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="بوابة الخدمات الرقمية"
+                android:textColor="@color/text_on_dark"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAuthHeaderSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="شفرات • FRP • iCloud • استرجاع • تطوير"
+                android:textColor="#CBD5E1"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <ImageView
-            android:layout_width="64dp"
-            android:layout_height="64dp"
+            android:layout_width="58dp"
+            android:layout_height="58dp"
             android:contentDescription="@string/app_name"
-            android:src="@mipmap/ic_launcher_round" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="GSM ELITE HUB"
-            android:textColor="@color/text_on_dark"
-            android:textSize="22sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvAuthHeaderSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:gravity="center"
-            android:text="بوابة الوصول السريع لحسابك وخدماتك"
-            android:textColor="#A7F3D0"
-            android:textSize="13sp" />
+            android:src="@drawable/ic_metallic_emblem" />
     </LinearLayout>
 
-    <!-- Elevated Native Card Sheet -->
+    <!-- Elevated White Card Form -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="16dp"
         android:layout_weight="1"
-        android:background="@drawable/bg_auth_sheet"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_silver_card"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:padding="20dp">
 
-            <!-- Mode Switcher (Sign In / Register Only) -->
+            <!-- Mode Toggle (Sign In / Register Only) -->
             <LinearLayout
                 android:id="@+id/layoutAuthModeToggle"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_input_field"
+                android:background="@drawable/bg_silver_pill"
                 android:orientation="horizontal"
                 android:padding="4dp">
 
@@ -70,12 +86,12 @@
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_btn_emerald"
+                    android:background="@drawable/bg_btn_obsidian"
                     android:stateListAnimator="@null"
                     android:text="تسجيل الدخول"
                     android:textAllCaps="false"
                     android:textColor="@color/text_on_dark"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <androidx.appcompat.widget.AppCompatButton
@@ -88,11 +104,11 @@
                     android:text="إنشاء حساب"
                     android:textAllCaps="false"
                     android:textColor="@color/text_secondary"
-                    android:textSize="14sp"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Normal Auth Form -->
+            <!-- Login / Register Form -->
             <LinearLayout
                 android:id="@+id/layoutAuthForm"
                 android:layout_width="match_parent"
@@ -114,7 +130,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="أدخل البريد الإلكتروني وكلمة المرور للمتابعة"
+                    android:text="سجل الدخول للوصول إلى محفظتك وطلباتك"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -234,7 +250,7 @@
                     android:stateListAnimator="@null"
                     android:text="نسيت كلمة المرور؟"
                     android:textAllCaps="false"
-                    android:textColor="@color/brand_emerald_dark"
+                    android:textColor="@color/brand_mint_dark"
                     android:textSize="13sp" />
 
                 <TextView
@@ -262,9 +278,9 @@
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnSubmitAuth"
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_btn_emerald"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_btn_obsidian"
                     android:stateListAnimator="@null"
                     android:text="دخول إلى التطبيق"
                     android:textAllCaps="false"
@@ -279,6 +295,7 @@
                     android:layout_height="28dp"
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="12dp"
+                    android:indeterminateTint="@color/brand_obsidian"
                     android:visibility="gone" />
             </LinearLayout>
 
@@ -288,9 +305,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:background="@drawable/bg_card_surface"
                 android:orientation="vertical"
-                android:padding="18dp"
                 android:visibility="gone">
 
                 <TextView
@@ -306,16 +321,16 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="تم إرسال رابط التفعيل إلى بريدك الإلكتروني. يرجى فتح الرابط ثم الضغط على الزر أدناه."
+                    android:text="تم إرسال رابط التفعيل إلى بريدك الإلكتروني."
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnCheckVerify"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="50dp"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_btn_emerald"
+                    android:background="@drawable/bg_btn_obsidian"
                     android:stateListAnimator="@null"
                     android:text="تحقق من التفعيل الآن"
                     android:textAllCaps="false"
@@ -344,6 +359,7 @@
                     android:textAllCaps="false"
                     android:textColor="@color/text_secondary" />
             </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
 

@@ -91,7 +91,7 @@ public class AuthActivity extends AppCompatActivity {
         layoutAuthForm.setVisibility(View.VISIBLE);
 
         if (register) {
-            btnModeRegister.setBackgroundResource(R.drawable.bg_btn_emerald);
+            btnModeRegister.setBackgroundResource(R.drawable.bg_btn_obsidian);
             btnModeRegister.setTextColor(ContextCompat.getColor(this, R.color.text_on_dark));
             btnModeLogin.setBackgroundColor(android.graphics.Color.TRANSPARENT);
             btnModeLogin.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
@@ -101,14 +101,14 @@ public class AuthActivity extends AppCompatActivity {
             tvFormHint.setText("سجل بياناتك لفتح حسابك واستخدام خدمات التطبيق");
             btnSubmitAuth.setText("إنشاء الحساب الآن");
         } else {
-            btnModeLogin.setBackgroundResource(R.drawable.bg_btn_emerald);
+            btnModeLogin.setBackgroundResource(R.drawable.bg_btn_obsidian);
             btnModeLogin.setTextColor(ContextCompat.getColor(this, R.color.text_on_dark));
             btnModeRegister.setBackgroundColor(android.graphics.Color.TRANSPARENT);
             btnModeRegister.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             layoutRegisterFields.setVisibility(View.GONE);
             btnForgotPassword.setVisibility(View.VISIBLE);
             tvFormTitle.setText("مرحباً بعودتك");
-            tvFormHint.setText("أدخل البريد الإلكتروني وكلمة المرور للمتابعة");
+            tvFormHint.setText("سجل الدخول للوصول إلى محفظتك وطلباتك");
             btnSubmitAuth.setText("دخول إلى التطبيق");
         }
     }

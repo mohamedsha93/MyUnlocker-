@@ -2,76 +2,251 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:padding="20dp">
+    android:background="@color/surface_bg"
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvDialogServiceTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="طلب خدمة"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvDialogServiceDesc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
+        <!-- Header matching Left Screen "Request credit" -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_input_field"
-            android:orientation="horizontal"
-            android:padding="12dp">
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnOrderDialogBack"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_circle_light"
+                android:contentDescription="إلغاء"
+                android:src="@drawable/ic_back_arrow" />
 
             <TextView
-                android:id="@+id/tvDialogPriceInfo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="السعر: $0.00"
-                android:textColor="@color/brand_emerald_dark"
-                android:textSize="14sp"
+                android:gravity="center"
+                android:text="تأكيد طلب الخدمة"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvDialogBalanceInfo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="رصيدك: $0.00"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp" />
+            <View
+                android:layout_width="38dp"
+                android:layout_height="38dp" />
         </LinearLayout>
 
-        <!-- Dynamic Native XML Fields Inserted Here -->
+        <!-- Card 1: Selected Service & Price (Matched to Top White Card) -->
         <LinearLayout
-            android:id="@+id/layoutDynamicOrderFields"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:orientation="vertical" />
+            android:background="@drawable/bg_silver_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="الخدمة المختارة"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvDialogCategoryBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_gray"
+                    android:paddingLeft="10dp"
+                    android:paddingTop="3dp"
+                    android:paddingRight="10dp"
+                    android:paddingBottom="3dp"
+                    android:text="IMEI"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvDialogServiceTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Service Name"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvDialogPriceInfo"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="$0.00"
+                    android:textColor="@color/text_primary"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDialogBalanceInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="رصيدك: $0.00"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Card 2: Dynamic Inputs Card (Matched to Middle White Card) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_silver_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="بيانات الجهاز / الحساب"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_mint"
+                    android:paddingLeft="8dp"
+                    android:paddingTop="2dp"
+                    android:paddingRight="8dp"
+                    android:paddingBottom="2dp"
+                    android:text="مطلوب"
+                    android:textColor="@color/brand_mint_dark"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layoutDynamicOrderFields"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- Card 3: Specs & Segmented Mint Meter Card (Matched to Bottom White Card in Left Mockup) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_silver_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="وقت التنفيذ المتوقع"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvDialogServiceDesc"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Instant"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="نسبة النجاح والجاهزية"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <!-- Segmented Mint Bars -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:layout_marginEnd="2dp" android:background="@color/brand_mint" />
+                    <View android:layout_width="4dp" android:layout_height="12dp" android:background="#CBD5E1" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="98%"
+                    android:textColor="@color/text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnCancelOrderDialog"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_btn_outline"
                 android:stateListAnimator="@null"
@@ -83,10 +258,9 @@
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnConfirmOrderDialog"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1.5"
-                android:background="@drawable/bg_btn_primary"
+                android:layout_height="52dp"
+                android:layout_weight="1.8"
+                android:background="@drawable/bg_btn_obsidian"
                 android:stateListAnimator="@null"
                 android:text="تأكيد وإرسال الطلب"
                 android:textAllCaps="false"

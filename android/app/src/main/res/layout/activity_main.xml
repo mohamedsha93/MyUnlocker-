@@ -1,83 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface_bg"
     android:orientation="vertical">
 
-    <!-- Native Top Header Bar -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:background="@color/brand_navy"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp">
-
-        <ImageView
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:contentDescription="@string/app_name"
-            android:src="@mipmap/ic_launcher_round" />
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvHeaderTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="GSM Elite Hub"
-                android:textColor="@color/text_on_dark"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvHeaderEmail"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="user@gsmelite.com"
-                android:textColor="#94A3B8"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvHeaderBalance"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_btn_emerald"
-            android:paddingLeft="12dp"
-            android:paddingTop="5dp"
-            android:paddingRight="12dp"
-            android:paddingBottom="5dp"
-            android:text="$0.00"
-            android:textColor="@color/text_on_dark"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnRefreshAll"
-            android:layout_width="64dp"
-            android:layout_height="34dp"
-            android:background="@drawable/bg_btn_primary"
-            android:stateListAnimator="@null"
-            android:text="تحديث"
-            android:textAllCaps="false"
-            android:textColor="@color/text_on_dark"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Main Content Area with SwipeRefresh -->
+    <!-- Main Content Area -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
@@ -88,115 +16,430 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <!-- TAB 1: HOME -->
+            <!-- TAB 1: HOME (Matched to Right Mockup in Reference Image) -->
             <LinearLayout
                 android:id="@+id/tabHome"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:paddingLeft="18dp"
+                android:paddingTop="12dp"
+                android:paddingRight="18dp">
 
-                <!-- Native Wallet Card -->
+                <!-- Top Service Category Strip (5 Circular Native Selectors) -->
+                <TextView
+                    android:id="@+id/tvSelectedHubScope"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="اختر القسم • GSM ELITE"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card_wallet"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="الرصيد المتاح في المحفظة"
-                        android:textColor="#A7F3D0"
-                        android:textSize="12sp" />
+                    <ImageButton
+                        android:id="@+id/btnCircleUnlock"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_margin="5dp"
+                        android:background="@drawable/bg_circle_dark"
+                        android:contentDescription="فك الشفرات"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_cat_unlock"
+                        android:tint="@color/text_on_dark" />
 
-                    <TextView
-                        android:id="@+id/tvHomeBalance"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="$0.00"
-                        android:textColor="@color/text_on_dark"
-                        android:textSize="28sp"
-                        android:textStyle="bold" />
+                    <ImageButton
+                        android:id="@+id/btnCircleFrp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_margin="5dp"
+                        android:background="@drawable/bg_circle_light"
+                        android:contentDescription="تخطي FRP"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_cat_frp"
+                        android:tint="@color/brand_obsidian" />
 
-                    <TextView
-                        android:id="@+id/tvHomeStats"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="الخدمات المتوفرة: 0  •  طلباتي: 0"
-                        android:textColor="#CBD5E1"
-                        android:textSize="12sp" />
+                    <ImageButton
+                        android:id="@+id/btnCircleIcloud"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_margin="5dp"
+                        android:background="@drawable/bg_circle_light"
+                        android:contentDescription="تخطي iCloud"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_cat_icloud"
+                        android:tint="@color/brand_obsidian" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:orientation="horizontal">
+                    <ImageButton
+                        android:id="@+id/btnCircleSocial"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_margin="5dp"
+                        android:background="@drawable/bg_circle_light"
+                        android:contentDescription="استرجاع حسابات التواصل"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_cat_social"
+                        android:tint="@color/brand_obsidian" />
 
-                        <androidx.appcompat.widget.AppCompatButton
-                            android:id="@+id/btnQuickServices"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_btn_primary"
-                            android:stateListAnimator="@null"
-                            android:text="تصفح الخدمات"
-                            android:textAllCaps="false"
-                            android:textColor="@color/text_on_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <androidx.appcompat.widget.AppCompatButton
-                            android:id="@+id/btnQuickDeposit"
-                            android:layout_width="0dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_btn_emerald"
-                            android:stateListAnimator="@null"
-                            android:text="شحن الرصيد"
-                            android:textAllCaps="false"
-                            android:textColor="@color/text_on_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                    <ImageButton
+                        android:id="@+id/btnCircleDev"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_margin="5dp"
+                        android:background="@drawable/bg_circle_light"
+                        android:contentDescription="تطوير تطبيقات ومواقع"
+                        android:padding="12dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_cat_dev"
+                        android:tint="@color/brand_obsidian" />
                 </LinearLayout>
 
+                <!-- Account ID Chip + Refresh Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
-                    android:layout_marginBottom="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <TextView
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="30dp"
+                        android:background="@drawable/bg_silver_pill"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingLeft="10dp"
+                        android:paddingRight="10dp">
+
+                        <TextView
+                            android:id="@+id/tvHeaderEmail"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="middle"
+                            android:maxLength="22"
+                            android:maxLines="1"
+                            android:text="user@gsmelite.com"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="أبرز الخدمات المتاحة"
-                        android:textColor="@color/text_primary"
-                        android:textSize="16sp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tvHeaderBalance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_badge_mint"
+                        android:gravity="center"
+                        android:paddingLeft="10dp"
+                        android:paddingRight="10dp"
+                        android:text="$0.00"
+                        android:textColor="@color/brand_mint_dark"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
 
                     <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/btnQuickSupport"
-                        android:layout_width="wrap_content"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_btn_outline"
-                        android:paddingLeft="12dp"
-                        android:paddingRight="12dp"
+                        android:id="@+id/btnRefreshAll"
+                        android:layout_width="58dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_circle_light"
                         android:stateListAnimator="@null"
-                        android:text="الدعم: 772654542"
+                        android:text="تحديث"
                         android:textAllCaps="false"
-                        android:textColor="@color/brand_copper_dark"
-                        android:textSize="12sp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+
+                <!-- Big Centered Hero Balance -->
+                <TextView
+                    android:id="@+id/tvHomeBalance"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:text="$0.00"
+                    android:textColor="@color/text_primary"
+                    android:textSize="38sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvHomeStats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="117 خدمة متوفرة • 0 طلب مسجل"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+
+                <!-- 4 Rounded Action Tile Buttons (Send / Deposit / Orders / Support) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageButton
+                            android:id="@+id/btnQuickServices"
+                            android:layout_width="58dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_silver_card"
+                            android:contentDescription="طلب خدمة"
+                            android:src="@drawable/ic_action_send" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="طلب خدمة"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageButton
+                            android:id="@+id/btnQuickDeposit"
+                            android:layout_width="58dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_silver_card"
+                            android:contentDescription="شحن رصيد"
+                            android:src="@drawable/ic_action_receive" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="شحن رصيد"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageButton
+                            android:id="@+id/btnTileOrders"
+                            android:layout_width="58dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_silver_card"
+                            android:contentDescription="الطلبات"
+                            android:src="@drawable/ic_action_orders" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="طلباتي"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <ImageButton
+                            android:id="@+id/btnQuickSupport"
+                            android:layout_width="58dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_silver_card"
+                            android:contentDescription="الدعم الفني"
+                            android:src="@drawable/ic_action_plus" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="الدعم"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 2 Side-by-Side Metric Cards (Services Available / Active Orders) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_silver_card"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="الخدمات المتوفرة"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvMetricServicesCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="0"
+                            android:textColor="@color/text_primary"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_badge_mint"
+                            android:paddingLeft="8dp"
+                            android:paddingTop="3dp"
+                            android:paddingRight="8dp"
+                            android:paddingBottom="3dp"
+                            android:text="+فوري ومباشر"
+                            android:textColor="@color/brand_mint_dark"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_silver_card"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="سجل الطلبات"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvMetricOrdersCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="0"
+                            android:textColor="@color/text_primary"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvMetricSupportBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_badge_gray"
+                            android:paddingLeft="8dp"
+                            android:paddingTop="3dp"
+                            android:paddingRight="8dp"
+                            android:paddingBottom="3dp"
+                            android:text="دعم 772654542"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Dark Metallic Promo Card (App/Web Dev + Social Recovery) -->
+                <LinearLayout
+                    android:id="@+id/cardPromoBanner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_promo_metallic"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="تطوير التطبيقات والمواقع"
+                            android:textColor="@color/brand_mint"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="واسترجاع حسابات التواصل."
+                            android:textColor="@color/text_on_dark"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="سريع. آمن. احترافي."
+                            android:textColor="#94A3B8"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="60dp"
+                        android:layout_height="60dp"
+                        android:contentDescription="Promo"
+                        android:src="@drawable/ic_metallic_emblem" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="6dp"
+                    android:text="أحدث الخدمات النشطة"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
                 <ListView
                     android:id="@+id/lvFeaturedServices"
@@ -208,27 +451,63 @@
                     android:scrollbars="none" />
             </LinearLayout>
 
-            <!-- TAB 2: SERVICES (Custom ListView + Native Filter androidx.appcompat.widget.AppCompatButtons) -->
+            <!-- TAB 2: SERVICES (Left Screen Header + Search + Category Chips + Custom ListView) -->
             <LinearLayout
                 android:id="@+id/tabServices"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="14dp"
+                android:paddingLeft="18dp"
+                android:paddingTop="12dp"
+                android:paddingRight="18dp"
                 android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageButton
+                        android:id="@+id/btnServicesBackHome"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_circle_light"
+                        android:contentDescription="رجوع"
+                        android:src="@drawable/ic_back_arrow" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="خدمات الهاتف والسيرفر"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <ImageButton
+                        android:id="@+id/btnServicesToOrders"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_circle_light"
+                        android:contentDescription="سجل الطلبات"
+                        android:src="@drawable/ic_history_clock" />
+                </LinearLayout>
 
                 <EditText
                     android:id="@+id/etSearchServices"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_input_field"
-                    android:hint="ابحث باسم الخدمة أو الفئة..."
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_silver_card"
+                    android:hint="ابحث: شفره، FRP، iCloud، تطبيقات، استرجاع..."
                     android:inputType="text"
-                    android:paddingLeft="14dp"
-                    android:paddingRight="14dp"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
                     android:textColor="@color/text_primary"
                     android:textColorHint="@color/text_muted"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
 
                 <HorizontalScrollView
                     android:layout_width="match_parent"
@@ -247,9 +526,9 @@
                     android:id="@+id/tvServicesCount"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:layout_marginBottom="8dp"
-                    android:text="الخدمات (0)"
+                    android:text="الخدمات المتوفرة (0)"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
@@ -260,7 +539,8 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:divider="@android:color/transparent"
-                    android:dividerHeight="10dp" />
+                    android:dividerHeight="10dp"
+                    android:scrollbars="none" />
 
                 <TextView
                     android:id="@+id/tvServicesEmpty"
@@ -273,18 +553,30 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- TAB 3: ORDERS (Custom ListView + Status Filter androidx.appcompat.widget.AppCompatButtons) -->
+            <!-- TAB 3: ORDERS -->
             <LinearLayout
                 android:id="@+id/tabOrders"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="14dp"
+                android:paddingLeft="18dp"
+                android:paddingTop="12dp"
+                android:paddingRight="18dp"
                 android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:text="سجل الطلبات"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="10dp"
                     android:scrollbars="none">
 
@@ -299,7 +591,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="36dp"
                             android:layout_marginEnd="6dp"
-                            android:background="@drawable/bg_btn_primary"
+                            android:background="@drawable/bg_btn_obsidian"
                             android:paddingLeft="14dp"
                             android:paddingRight="14dp"
                             android:stateListAnimator="@null"
@@ -371,7 +663,8 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:divider="@android:color/transparent"
-                    android:dividerHeight="10dp" />
+                    android:dividerHeight="10dp"
+                    android:scrollbars="none" />
 
                 <TextView
                     android:id="@+id/tvOrdersEmpty"
@@ -390,15 +683,27 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:padding="14dp"
+                android:paddingLeft="18dp"
+                android:paddingTop="12dp"
+                android:paddingRight="18dp"
                 android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:text="المحفظة والحساب"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_card_surface"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_silver_card"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="18dp">
 
                     <TextView
                         android:id="@+id/tvWalletUserName"
@@ -406,7 +711,7 @@
                         android:layout_height="wrap_content"
                         android:text="المستخدم"
                         android:textColor="@color/text_primary"
-                        android:textSize="17sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -415,23 +720,23 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="الرصيد الحالي: $0.00"
-                        android:textColor="@color/brand_emerald_dark"
+                        android:textColor="@color/brand_mint_dark"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
                         android:orientation="horizontal">
 
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnOpenDepositDialog"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="46dp"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_btn_emerald"
+                            android:background="@drawable/bg_btn_obsidian"
                             android:stateListAnimator="@null"
                             android:text="طلب شحن رصيد"
                             android:textAllCaps="false"
@@ -441,12 +746,12 @@
                         <androidx.appcompat.widget.AppCompatButton
                             android:id="@+id/btnContactSupport"
                             android:layout_width="0dp"
-                            android:layout_height="44dp"
+                            android:layout_height="46dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_btn_outline"
                             android:stateListAnimator="@null"
-                            android:text="اتصال 772654542"
+                            android:text="دعم 772654542"
                             android:textAllCaps="false"
                             android:textColor="@color/text_primary"
                             android:textStyle="bold" />
@@ -470,9 +775,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
                     android:layout_marginBottom="8dp"
-                    android:text="سجل طلبات الشحن والإيداع"
+                    android:text="سجل طلبات الشحن"
                     android:textColor="@color/text_primary"
-                    android:textSize="15sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <ListView
@@ -481,7 +786,8 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:divider="@android:color/transparent"
-                    android:dividerHeight="10dp" />
+                    android:dividerHeight="10dp"
+                    android:scrollbars="none" />
 
                 <TextView
                     android:id="@+id/tvDepositsEmpty"
@@ -497,15 +803,95 @@
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <!-- Native Bottom Navigation -->
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNav"
+    <!-- Floating Pill Bottom Navigation Bar (Matched to Right Mockup) -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/surface_card"
-        app:itemIconTint="@color/brand_navy"
-        app:itemTextColor="@color/brand_navy"
-        app:labelVisibilityMode="labeled"
-        app:menu="@menu/bottom_nav_menu" />
+        android:background="@color/surface_bg"
+        android:paddingLeft="18dp"
+        android:paddingTop="8dp"
+        android:paddingRight="18dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="62dp"
+            android:background="@drawable/bg_nav_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp">
+
+            <LinearLayout
+                android:id="@+id/navBtnHome"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:gravity="center">
+
+                <ImageView
+                    android:id="@+id/navIconHome"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_circle_dark"
+                    android:contentDescription="الرئيسية"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_nav_home"
+                    android:tint="@color/text_on_dark" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navBtnServices"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:gravity="center">
+
+                <ImageView
+                    android:id="@+id/navIconServices"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:contentDescription="الخدمات"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_nav_services"
+                    android:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navBtnOrders"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:gravity="center">
+
+                <ImageView
+                    android:id="@+id/navIconOrders"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:contentDescription="طلباتي"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_nav_orders"
+                    android:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navBtnWallet"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:gravity="center">
+
+                <ImageView
+                    android:id="@+id/navIconWallet"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:contentDescription="المحفظة"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_nav_wallet"
+                    android:tint="@color/text_secondary" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </LinearLayout>
 
 </LinearLayout>

@@ -6,10 +6,17 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.animation.OvershootInterpolator;
+import android.widget.Button;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.gsmelite.hub.network.FirebaseApiClient;
 import com.gsmelite.hub.network.SessionManager;
@@ -23,6 +30,8 @@ public class SplashActivity extends AppCompatActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean resolvedSession = false;
     private volatile boolean targetMain = false;
+    private volatile boolean navigated = false;
+    private ProgressBar splashProgress;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,35 +39,58 @@ public class SplashActivity extends AppCompatActivity {
         setContentView(R.layout.activity_splash);
 
         View logoContainer = findViewById(R.id.splashLogoContainer);
-        View brandText = findViewById(R.id.tvSplashBrand);
+        TextView brandText = findViewById(R.id.tvSplashBrand);
         View badgeText = findViewById(R.id.tvSplashBadge);
         View taglineText = findViewById(R.id.tvSplashTagline);
+        Button btnGetStarted = findViewById(R.id.btnGetStarted);
+        splashProgress = findViewById(R.id.splashProgress);
 
-        logoContainer.setScaleX(0.65f);
-        logoContainer.setScaleY(0.65f);
+        // Two-tone headline matching reference center screen: white + mint accent
+        String fullHeadline = "حلول الهاتف وفتح\nالشفرات الذكية";
+        SpannableString ss = new SpannableString(fullHeadline);
+        int accentStart = fullHeadline.indexOf("الشفرات");
+        if (accentStart >= 0) {
+            ss.setSpan(
+                    new ForegroundColorSpan(ContextCompat.getColor(this, R.color.brand_mint)),
+                    accentStart,
+                    accentStart + "الشفرات".length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            );
+        }
+        brandText.setText(ss);
+
+        logoContainer.setScaleX(0.75f);
+        logoContainer.setScaleY(0.75f);
         logoContainer.setAlpha(0f);
         brandText.setAlpha(0f);
-        brandText.setTranslationY(28f);
+        brandText.setTranslationY(24f);
         badgeText.setAlpha(0f);
         taglineText.setAlpha(0f);
 
         AnimatorSet set = new AnimatorSet();
         set.playTogether(
-                ObjectAnimator.ofFloat(logoContainer, View.SCALE_X, 0.65f, 1f),
-                ObjectAnimator.ofFloat(logoContainer, View.SCALE_Y, 0.65f, 1f),
+                ObjectAnimator.ofFloat(logoContainer, View.SCALE_X, 0.75f, 1f),
+                ObjectAnimator.ofFloat(logoContainer, View.SCALE_Y, 0.75f, 1f),
                 ObjectAnimator.ofFloat(logoContainer, View.ALPHA, 0f, 1f),
                 ObjectAnimator.ofFloat(brandText, View.ALPHA, 0f, 1f),
-                ObjectAnimator.ofFloat(brandText, View.TRANSLATION_Y, 28f, 0f),
+                ObjectAnimator.ofFloat(brandText, View.TRANSLATION_Y, 24f, 0f),
                 ObjectAnimator.ofFloat(badgeText, View.ALPHA, 0f, 1f),
                 ObjectAnimator.ofFloat(taglineText, View.ALPHA, 0f, 1f)
         );
-        set.setDuration(900);
-        set.setInterpolator(new OvershootInterpolator(1.1f));
+        set.setDuration(850);
+        set.setInterpolator(new OvershootInterpolator(1.08f));
         set.start();
 
-        checkSessionInBackground();
+        btnGetStarted.setOnClickListener(v -> {
+            if (!resolvedSession) {
+                splashProgress.setVisibility(View.VISIBLE);
+                mainHandler.postDelayed(this::navigateNext, 200);
+            } else {
+                navigateNext();
+            }
+        });
 
-        mainHandler.postDelayed(this::navigateNext, 1900);
+        checkSessionInBackground();
     }
 
     private void checkSessionInBackground() {
@@ -68,6 +100,7 @@ public class SplashActivity extends AppCompatActivity {
             resolvedSession = true;
             return;
         }
+        splashProgress.setVisibility(View.VISIBLE);
         executor.execute(() -> {
             try {
                 if (session.isTokenExpired()) {
@@ -81,23 +114,28 @@ public class SplashActivity extends AppCompatActivity {
                             refreshed.expiresIn
                     );
                 }
-                boolean verified = FirebaseApiClient.checkEmailVerified(session.getIdToken());
-                targetMain = verified;
+                targetMain = FirebaseApiClient.checkEmailVerified(session.getIdToken());
             } catch (Exception e) {
                 session.clear();
                 targetMain = false;
             } finally {
                 resolvedSession = true;
+                if (targetMain) {
+                    mainHandler.postDelayed(this::navigateNext, 1400);
+                } else {
+                    mainHandler.post(() -> splashProgress.setVisibility(View.GONE));
+                }
             }
         });
     }
 
     private void navigateNext() {
-        if (isFinishing() || isDestroyed()) return;
+        if (navigated || isFinishing() || isDestroyed()) return;
         if (!resolvedSession) {
             mainHandler.postDelayed(this::navigateNext, 180);
             return;
         }
+        navigated = true;
         Intent intent = new Intent(this, targetMain ? MainActivity.class : AuthActivity.class);
         startActivity(intent);
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

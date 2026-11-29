@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="140dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Outer Metallic Disc -->
+    <path
+        android:fillColor="#232830"
+        android:pathData="M60,8a52,52 0 1,0 0,104a52,52 0 1,0 0,-104z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#64748B"
+        android:strokeWidth="2.5"
+        android:pathData="M60,12a48,48 0 1,0 0,96a48,48 0 1,0 0,-96z" />
+    <!-- Precision Signal Bars + Phone Silhouette -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M42,38h36a4,4 0 0,1 4,4v6a4,4 0 0,1 -4,4H42a4,4 0 0,1 -4,-4v-6a4,4 0 0,1 4,-4z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M38,56h44a4,4 0 0,1 4,4v6a4,4 0 0,1 -4,4H38a4,4 0 0,1 -4,-4v-6a4,4 0 0,1 4,-4z" />
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M46,74h28a4,4 0 0,1 4,4v6a4,4 0 0,1 -4,4H46a4,4 0 0,1 -4,-4v-6a4,4 0 0,1 4,-4z" />
+</vector>

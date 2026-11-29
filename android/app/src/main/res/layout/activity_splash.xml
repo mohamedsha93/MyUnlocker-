@@ -2,85 +2,148 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_splash_gradient"
-    android:padding="28dp">
+    android:background="@drawable/bg_splash_metallic"
+    android:padding="24dp">
 
-    <LinearLayout
-        android:id="@+id/splashCenterGroup"
+    <!-- Floating Metallic Hardware / Service Emblem Composition -->
+    <FrameLayout
+        android:id="@+id/splashLogoContainer"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_centerInParent="true"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:layout_height="300dp"
+        android:layout_alignParentTop="true"
+        android:layout_marginTop="28dp">
 
-        <FrameLayout
-            android:id="@+id/splashLogoContainer"
-            android:layout_width="136dp"
-            android:layout_height="136dp"
-            android:background="@drawable/bg_splash_ring"
-            android:padding="18dp">
+        <!-- Top Floating Badge: iCloud -->
+        <LinearLayout
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="36dp"
+            android:background="@drawable/bg_circle_light"
+            android:elevation="8dp"
+            android:gravity="center">
 
             <ImageView
-                android:id="@+id/ivSplashLogo"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/app_name"
-                android:src="@mipmap/ic_launcher" />
-        </FrameLayout>
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:contentDescription="iCloud"
+                android:src="@drawable/ic_cat_icloud" />
+        </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvSplashBrand"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:letterSpacing="0.14"
-            android:text="GSM ELITE HUB"
-            android:textColor="@color/text_on_dark"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+        <!-- Center Main Metallic Emblem -->
+        <ImageView
+            android:id="@+id/ivSplashLogo"
+            android:layout_width="172dp"
+            android:layout_height="172dp"
+            android:layout_gravity="center"
+            android:layout_marginTop="16dp"
+            android:contentDescription="@string/app_name"
+            android:elevation="12dp"
+            android:src="@drawable/ic_metallic_emblem" />
+
+        <!-- Right Floating Badge: FRP Shield -->
+        <LinearLayout
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:layout_gravity="center_vertical|end"
+            android:layout_marginEnd="18dp"
+            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_circle_dark"
+            android:elevation="10dp"
+            android:gravity="center">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:contentDescription="FRP"
+                android:src="@drawable/ic_cat_frp"
+                android:tint="@color/brand_mint" />
+        </LinearLayout>
+
+        <!-- Left Floating Badge: App & Web Dev -->
+        <LinearLayout
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginStart="28dp"
+            android:layout_marginBottom="24dp"
+            android:background="@drawable/bg_circle_light"
+            android:elevation="6dp"
+            android:gravity="center">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:contentDescription="Dev"
+                android:src="@drawable/ic_cat_dev" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Bottom Hero Typography + White Get Started CTA -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:layout_marginBottom="16dp"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/tvSplashBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@drawable/bg_btn_primary"
-            android:paddingLeft="16dp"
-            android:paddingTop="5dp"
-            android:paddingRight="16dp"
-            android:paddingBottom="5dp"
-            android:text="PRO ANDROID CLIENT"
-            android:textColor="@color/text_on_dark"
+            android:background="@drawable/bg_badge_mint"
+            android:paddingLeft="12dp"
+            android:paddingTop="4dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="4dp"
+            android:text="GSM ELITE PRO"
+            android:textColor="@color/brand_mint_dark"
             android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvSplashTagline"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvSplashBrand"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="center"
-            android:text="منصة خدمات السيرفر وفتح الشبكات الفورية"
+            android:layout_marginTop="12dp"
+            android:lineSpacingExtra="4dp"
+            android:text="حلول الهاتف وفتح\nالشفرات الذكية"
+            android:textColor="@color/text_on_dark"
+            android:textSize="31sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSplashTagline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:lineSpacingExtra="3dp"
+            android:text="تخطي FRP و iCloud، استرجاع حسابات التواصل، وتطوير التطبيقات والمواقع بأمان وسرعة."
             android:textColor="#CBD5E1"
             android:textSize="14sp" />
 
         <ProgressBar
             android:id="@+id/splashProgress"
             style="?android:attr/progressBarStyleSmall"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
-            android:layout_marginTop="34dp"
-            android:indeterminateTint="@color/brand_copper" />
-    </LinearLayout>
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginTop="14dp"
+            android:indeterminateTint="@color/brand_mint"
+            android:visibility="gone" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:layout_centerHorizontal="true"
-        android:layout_marginBottom="10dp"
-        android:text="GSM Elite Native • v1.0"
-        android:textColor="#64748B"
-        android:textSize="12sp" />
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnGetStarted"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_btn_white_pill"
+            android:stateListAnimator="@null"
+            android:text="ابدأ الآن"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_obsidian"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
 </RelativeLayout>
