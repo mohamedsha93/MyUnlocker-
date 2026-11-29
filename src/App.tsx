@@ -3033,7 +3033,7 @@ export default function App() {
     setEditingOrder(order);
     setEditOrderStatus(order.status);
     setEditOrderResult(order.result || '');
-    setRefundOnFail(false);
+    setRefundOnFail(order.status !== 'failed');
   };
 
   const handleAdminUpdateOrder = async (e: React.FormEvent) => {
@@ -3042,12 +3042,19 @@ export default function App() {
 
     setUpdatingOrder(true);
     try {
-      const trimmedResult = editOrderResult.trim().slice(0, 1950);
+      let trimmedResult = editOrderResult.trim().slice(0, 1950);
+      if (editOrderStatus === 'completed' && !trimmedResult) {
+        trimmedResult = 'تم تنفيذ الطلب بنجاح';
+      } else if (editOrderStatus === 'failed' && !trimmedResult) {
+        trimmedResult = 'لم يكتمل تنفيذ الطلب';
+      }
+
       await updateDoc(doc(db, 'orders', editingOrder.id), {
         status: editOrderStatus,
         result: trimmedResult
       });
 
+      let refundedNotice = '';
       if (
         refundOnFail &&
         editOrderStatus === 'failed' &&
@@ -3066,11 +3073,12 @@ export default function App() {
           adminEmail: user.email,
           createdAt: serverTimestamp()
         });
+        refundedNotice = ` وتم إرجاع $${refundAmount.toFixed(2)} إلى رصيد المستخدم تلقائياً.`;
       }
 
       setAdminNotice({
         type: 'success',
-        message: `تم تحديث حالة الطلب #${editingOrder.id.slice(0, 8)} إلى "${editOrderStatus}" بنجاح.`
+        message: `تم تحديث حالة الطلب #${editingOrder.id.slice(0, 8)} إلى "${editOrderStatus}" بنجاح.${refundedNotice}`
       });
       setEditingOrder(null);
     } catch (err: any) {
@@ -3140,11 +3148,35 @@ export default function App() {
         /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.value)
     );
 
+    let orderRef: ReturnType<typeof doc> | null = null;
+    let creditsDeducted = false;
+
+    const refundCreditsIfDeducted = async (reason: string) => {
+      if (!creditsDeducted || !(Number(service.price) > 0)) return;
+      creditsDeducted = false;
+      try {
+        await updateDoc(doc(db, 'users', user.uid), {
+          credits: increment(Number(service.price))
+        });
+        setUser(prev => prev ? { ...prev, credits: prev.credits + Number(service.price) } : null);
+        await addDoc(collection(db, 'transactions'), {
+          userId: user.uid,
+          amount: Number(service.price) || 0,
+          type: 'deposit',
+          description: `Refund (${service.name}): ${reason}`.slice(0, 490),
+          createdAt: serverTimestamp()
+        });
+      } catch (refundErr) {
+        console.error('Failed to refund credits after order error:', refundErr);
+      }
+    };
+
     try {
       // 1. Deduct credits
       await updateDoc(doc(db, 'users', user.uid), {
         credits: increment(-service.price)
       });
+      creditsDeducted = true;
       setUser(prev => prev ? { ...prev, credits: prev.credits - service.price } : null);
 
       // 2. Create order
@@ -3161,7 +3193,7 @@ export default function App() {
       if (sanitizedInputs.length > 0) {
         orderData.customInputs = sanitizedInputs;
       }
-      const orderRef = await addDoc(collection(db, 'orders'), orderData);
+      orderRef = await addDoc(collection(db, 'orders'), orderData);
 
       // 3. Log transaction
       await addDoc(collection(db, 'transactions'), {
@@ -3172,7 +3204,21 @@ export default function App() {
         createdAt: serverTimestamp()
       });
 
-      // 4. Call server API to process
+      // 4. Local/support-team services enter processing directly; external API services go through /api/gsm/process
+      const isExternalApi =
+        isCustomApiService(service) ||
+        service.provider === 'dhru' ||
+        String(service.id).startsWith('dhru_') ||
+        (Boolean(service.apiId) && service.provider !== 'manual');
+
+      if (!isExternalApi) {
+        await updateDoc(orderRef, {
+          status: 'processing',
+          result: 'تم استلام الطلب وهو تحت المعالجة من قبل فريق الدعم'
+        });
+        return;
+      }
+
       const authHeaders = await getAuthHeaders();
       const response = await apiFetch('/api/gsm/process', {
         method: 'POST',
@@ -3194,13 +3240,36 @@ export default function App() {
           result: String(result.resultCode || result.message || 'SUBMITTED').slice(0, 1950)
         });
       } else {
+        const failureReason = String(
+          result.message || result.error || `Server rejected order (HTTP ${response.status})`
+        ).slice(0, 1950);
+        await refundCreditsIfDeducted(failureReason);
         await updateDoc(orderRef, {
           status: 'failed',
-          result: String(result.message || 'Order processing failed').slice(0, 1950)
+          result: failureReason
         });
       }
     } catch (err: any) {
       console.error('Place order failed:', err);
+      const errMessage = String(err?.message || 'تعذر الاتصال بخادم معالجة الطلبات').slice(0, 1950);
+      if (orderRef) {
+        const isExternal =
+          isCustomApiService(service) ||
+          service.provider === 'dhru' ||
+          String(service.id).startsWith('dhru_') ||
+          Boolean(service.apiId);
+        if (isExternal) {
+          await refundCreditsIfDeducted(errMessage);
+          try {
+            await updateDoc(orderRef, {
+              status: 'failed',
+              result: errMessage
+            });
+          } catch {
+            // Ignore secondary update failure
+          }
+        }
+      }
       if (isFirestorePermissionError(err)) {
         handleFirestoreError(err, OperationType.WRITE, 'orders');
       }
@@ -3391,13 +3460,22 @@ export default function App() {
     };
     try {
       if (editingServiceId) {
+        const existingTarget = services.find((s) => s.id === editingServiceId);
+        const existingIsExternal =
+          existingTarget &&
+          (isCustomApiService(existingTarget) ||
+            existingTarget.provider === 'dhru' ||
+            String(existingTarget.id).startsWith('dhru_'));
+        if (!existingIsExternal) {
+          payload.provider = 'manual';
+        }
         await updateDoc(doc(db, 'services', editingServiceId), payload);
         setAdminServiceMsg(t.admin.serviceUpdatedMsg(trimmedName));
         setEditingServiceId(null);
       } else {
         payload.provider = 'manual';
         await addDoc(collection(db, 'services'), payload);
-        setAdminServiceMsg(`تمت إضافة "${trimmedName}" في قسم ${trimmedCategory} بنجاح.`);
+        setAdminServiceMsg(`تمت إضافة "${trimmedName}" كخدمة محلية (فريق الدعم) في قسم ${trimmedCategory} بنجاح.`);
       }
       setNewService(prev => ({
         ...prev,

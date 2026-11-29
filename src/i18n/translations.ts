@@ -692,7 +692,7 @@ export const translations: Record<Language, TranslationDict> = {
       userRole: 'حساب عميل',
       status: {
         pending: 'قيد الانتظار',
-        processing: 'جاري التنفيذ',
+        processing: 'تحت المعالجة',
         completed: 'مكتمل',
         failed: 'فشل / مرفوض',
       },
@@ -1104,7 +1104,7 @@ export const translations: Record<Language, TranslationDict> = {
       colOriginalPrice: 'السعر الأصلي',
       colProfitValue: 'الربح',
       colSellingPrice: 'سعر البيع',
-      manualSourceLabel: 'يدوي',
+      manualSourceLabel: 'محلية (فريق الدعم)',
       marginFormulaHint: 'سعر البيع = السعر الأصلي × (1 + نسبة الربح ÷ 100)',
       addManualTitle: 'إضافة خدمة جديدة يدوياً',
       serviceNamePlaceholder: 'اسم الخدمة (مثلاً: Samsung FRP Remote USB)',

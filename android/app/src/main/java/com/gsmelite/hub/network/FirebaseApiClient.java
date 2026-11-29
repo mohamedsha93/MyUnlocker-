@@ -95,11 +95,18 @@ public class FirebaseApiClient {
         }
         int code = conn.getResponseCode();
         String resp = readStream(code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream());
+        String trimmed = resp != null ? resp.trim() : "";
+        if (trimmed.startsWith("<")) {
+            if (trimmed.contains("Cookie check") || urlStr.contains(".run.app")) {
+                throw new Exception("تعذر الاتصال بخادم الطلبات: رابط الـ API الحالي محمي ببوابة تحقق المتصفح (Cookie check) في بيئة المعاينة ولا يقبل طلبات التطبيق مباشرة. يرجى ربط التطبيق بخادم منشور برابط عام أو تنفيذ الطلب عبر الموقع.");
+            }
+            throw new Exception("استجاب الخادم بصفحة HTML غير صالحة بدلاً من JSON (HTTP " + code + ")");
+        }
         JSONObject json;
         try {
-            json = resp.trim().startsWith("{") ? new JSONObject(resp) : new JSONObject().put("raw", resp);
+            json = trimmed.startsWith("{") ? new JSONObject(trimmed) : new JSONObject().put("raw", trimmed);
         } catch (Exception e) {
-            json = new JSONObject().put("raw", resp);
+            json = new JSONObject().put("raw", trimmed);
         }
         if (code < 200 || code >= 300) {
             String msg = extractErrorMessage(json, "HTTP " + code);
@@ -141,15 +148,18 @@ public class FirebaseApiClient {
 
     private static String extractErrorMessage(JSONObject json, String fallback) {
         try {
+            String msgField = json.optString("message", "");
+            if (!msgField.isEmpty()) return mapFirebaseError(msgField);
             if (json.has("error")) {
                 Object err = json.get("error");
                 if (err instanceof JSONObject) {
                     String m = ((JSONObject) err).optString("message", "");
                     if (!m.isEmpty()) return mapFirebaseError(m);
+                } else if (err instanceof String) {
+                    String s = ((String) err).trim();
+                    if (!s.isEmpty()) return mapFirebaseError(s);
                 }
             }
-            String m = json.optString("message", "");
-            if (!m.isEmpty()) return m;
         } catch (Exception ignored) {
         }
         return fallback;
@@ -648,46 +658,75 @@ public class FirebaseApiClient {
 
         requestJson(firestoreRoot() + "/documents:commit", "POST", new JSONObject().put("writes", writes).toString(), idToken, null);
 
-        // 3. Call server API /api/gsm/process
-        String nextStatus = "pending";
-        String resultMsg = "تم تسجيل الطلب";
-        try {
-            JSONArray ciJson = new JSONArray();
-            String detectedEmail = profile.email;
-            if (customInputs != null) {
-                for (Map<String, String> item : customInputs) {
-                    String k = item.get("key");
-                    String v = item.get("value");
-                    ciJson.put(new JSONObject().put("key", k).put("label", item.get("label")).put("value", v));
-                    if (k != null && (k.toLowerCase(Locale.ROOT).contains("email") || (v != null && v.contains("@")))) {
-                        detectedEmail = v;
+        // 3. Local support-team services enter processing directly; external API services go through /api/gsm/process
+        String nextStatus = "processing";
+        String resultMsg = "تم استلام الطلب وهو تحت المعالجة من قبل فريق الدعم";
+        boolean isExternalApi = (service.provider != null && (service.provider.startsWith("custom_") || "dhru".equalsIgnoreCase(service.provider)))
+                || (service.id != null && (service.id.startsWith("capi_") || service.id.startsWith("dhru_")))
+                || (service.apiId != null && !service.apiId.trim().isEmpty() && !"manual".equalsIgnoreCase(service.provider));
+
+        if (isExternalApi) {
+            try {
+                JSONArray ciJson = new JSONArray();
+                String detectedEmail = profile.email;
+                if (customInputs != null) {
+                    for (Map<String, String> item : customInputs) {
+                        String k = item.get("key");
+                        String v = item.get("value");
+                        ciJson.put(new JSONObject().put("key", k).put("label", item.get("label")).put("value", v));
+                        if (k != null && (k.toLowerCase(Locale.ROOT).contains("email") || (v != null && v.contains("@")))) {
+                            detectedEmail = v;
+                        }
                     }
                 }
-            }
-            JSONObject apiBody = new JSONObject()
-                    .put("serviceId", service.id)
-                    .put("apiId", service.apiId)
-                    .put("provider", service.provider)
-                    .put("imei", summaryIdentifier)
-                    .put("email", detectedEmail)
-                    .put("customInputs", ciJson);
+                JSONObject apiBody = new JSONObject()
+                        .put("serviceId", service.id)
+                        .put("apiId", service.apiId)
+                        .put("provider", service.provider)
+                        .put("imei", summaryIdentifier)
+                        .put("email", detectedEmail)
+                        .put("customInputs", ciJson);
 
-            String baseUrl = BuildConfig.API_BASE_URL.replaceAll("/+$", "");
-            JSONObject apiRes = requestJson(baseUrl + "/api/gsm/process", "POST", apiBody.toString(), idToken, null);
-            boolean success = apiRes.optBoolean("success", false);
-            if (success) {
-                nextStatus = "processing".equalsIgnoreCase(apiRes.optString("status", "")) ? "processing" : "completed";
-                resultMsg = apiRes.optString("resultCode", apiRes.optString("message", "SUBMITTED"));
-            } else {
+                String baseUrl = BuildConfig.API_BASE_URL.replaceAll("/+$", "");
+                JSONObject apiRes = requestJson(baseUrl + "/api/gsm/process", "POST", apiBody.toString(), idToken, null);
+                boolean success = apiRes.optBoolean("success", false);
+                if (success) {
+                    nextStatus = "processing".equalsIgnoreCase(apiRes.optString("status", "")) ? "processing" : "completed";
+                    resultMsg = apiRes.optString("resultCode", apiRes.optString("message", "SUBMITTED"));
+                } else {
+                    nextStatus = "failed";
+                    resultMsg = extractErrorMessage(apiRes, "تعذر معالجة الطلب من الخادم");
+                }
+            } catch (Exception apiErr) {
                 nextStatus = "failed";
-                resultMsg = apiRes.optString("message", "Order processing failed");
+                resultMsg = apiErr.getMessage() != null ? apiErr.getMessage() : "API error";
             }
-        } catch (Exception apiErr) {
-            nextStatus = "failed";
-            resultMsg = apiErr.getMessage() != null ? apiErr.getMessage() : "API error";
         }
 
-        // 4. Update order status & result
+        // 4. Auto-refund deducted credits if order failed
+        if ("failed".equals(nextStatus) && service.price > 0) {
+            try {
+                double restoredCredits = Math.max(0.0, Math.round(profile.credits * 100.0) / 100.0);
+                JSONObject refundPatchBody = new JSONObject().put("fields", new JSONObject().put("credits", numVal(restoredCredits)));
+                requestJson(userPatchUrl, "POST", refundPatchBody.toString(), idToken, "PATCH");
+
+                String refundTxId = generateSafeId("rfd");
+                JSONObject refundTxFields = new JSONObject()
+                        .put("userId", strVal(trunc(profile.uid, 128)))
+                        .put("amount", numVal(service.price))
+                        .put("type", strVal("deposit"))
+                        .put("description", strVal(trunc("استرداد تلقائي للرصيد: " + service.name, 490)));
+                JSONArray refundWrites = new JSONArray().put(new JSONObject()
+                        .put("update", new JSONObject()
+                                .put("name", documentPath("transactions", refundTxId))
+                                .put("fields", refundTxFields))
+                        .put("updateTransforms", createdAtTransform));
+                requestJson(firestoreRoot() + "/documents:commit", "POST", new JSONObject().put("writes", refundWrites).toString(), idToken, null);
+            } catch (Exception ignored) {
+            }
+        }
+
+        // 5. Update order status & result
         String orderPatchUrl = firestoreRoot() + "/documents/orders/" + URLEncoder.encode(orderId, "UTF-8")
                 + "?updateMask.fieldPaths=status&updateMask.fieldPaths=result";
         JSONObject orderPatchBody = new JSONObject().put("fields", new JSONObject()

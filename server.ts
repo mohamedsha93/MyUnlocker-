@@ -490,13 +490,15 @@ async function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
     const token = extractBearerToken(req);
     if (!token) {
-      return res.status(401).json({ success: false, error: "Authentication required." });
+      const msg = "Authentication required.";
+      return res.status(401).json({ success: false, error: msg, message: msg });
     }
     const verified = await verifyFirebaseIdToken(token);
     (req as any).authUser = verified;
     return next();
   } catch (err: any) {
-    return res.status(401).json({ success: false, error: err?.message || "Unauthorized." });
+    const msg = err?.message || "Unauthorized.";
+    return res.status(401).json({ success: false, error: msg, message: msg });
   }
 }
 
@@ -504,17 +506,20 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   try {
     const token = extractBearerToken(req);
     if (!token) {
-      return res.status(401).json({ success: false, error: "Admin authentication required." });
+      const msg = "Admin authentication required.";
+      return res.status(401).json({ success: false, error: msg, message: msg });
     }
     const verified = await verifyFirebaseIdToken(token);
     const isAdmin = await checkUserIsAdmin(verified);
     if (!isAdmin) {
-      return res.status(403).json({ success: false, error: "Administrator access required." });
+      const msg = "Administrator access required.";
+      return res.status(403).json({ success: false, error: msg, message: msg });
     }
     (req as any).authUser = verified;
     return next();
   } catch (err: any) {
-    return res.status(401).json({ success: false, error: err?.message || "Unauthorized." });
+    const msg = err?.message || "Unauthorized.";
+    return res.status(401).json({ success: false, error: msg, message: msg });
   }
 }
 
@@ -1685,106 +1690,19 @@ async function startServer() {
 
       if (customSourceId && apiId) {
         const customSrc = customApiSources.get(customSourceId);
-        if (customSrc) {
-          if (customSrc.apiType === "dhru") {
-            const dhruAction = cleanId.includes(`_${customSourceId}_s_`)
-              ? "placeserverorder"
-              : cleanId.includes(`_${customSourceId}_f_`)
-              ? "placefileorder"
-              : "placeimeiorder";
-
-            const dhruPayloadObj: Record<string, any> = {
-              ID: String(apiId),
-              IMEI: effectivePrimaryInput,
-              QNT: 1,
-            };
-            if (effectiveEmail) dhruPayloadObj.EMAIL = effectiveEmail;
-            if (customFieldBase64) dhruPayloadObj.CUSTOMFIELD = customFieldBase64;
-
-            const paramsPayload = Buffer.from(JSON.stringify(dhruPayloadObj), "utf8").toString("base64");
-
-            const result = await callDhruApi(
-              dhruAction,
-              { parameters: paramsPayload },
-              { apiUrl: customSrc.apiUrl, username: customSrc.username, apiKey: customSrc.apiKey }
-            );
-            if (!result.ok) {
-              return res.status(400).json({ success: false, message: result.error });
-            }
-            const successEntry = Array.isArray(result.data?.SUCCESS)
-              ? result.data.SUCCESS[0]
-              : result.data?.SUCCESS || {};
-            const orderId = String(
-              successEntry?.REFERENCEID ?? successEntry?.ID ?? successEntry?.ORDERID ?? ""
-            );
-            return res.json({
-              success: true,
-              status: "processing",
-              orderId,
-              resultCode: orderId ? `API-${orderId}` : "SUBMITTED",
-              message: String(successEntry?.MESSAGE || "Order submitted to custom DHRU API"),
-            });
-          }
-
-          if (customSrc.apiType === "json" && customSrc.orderUrl) {
-            const orderEndpoint = await validateExternalHttpUrl(customSrc.orderUrl);
-            const headers: Record<string, string> = { "Content-Type": "application/json" };
-            if (customSrc.apiKey) {
-              if (customSrc.authMode === "bearer") {
-                headers.Authorization = `Bearer ${customSrc.apiKey}`;
-              } else if (customSrc.authMode === "header") {
-                const headerName =
-                  (customSrc.authHeaderName || "X-API-Key").replace(/[^a-zA-Z0-9-_]/g, "") || "X-API-Key";
-                headers[headerName] = customSrc.apiKey;
-              } else if (customSrc.authMode === "query") {
-                const queryParam =
-                  (customSrc.authHeaderName || "api_key").replace(/[^a-zA-Z0-9_.-]/g, "") || "api_key";
-                orderEndpoint.searchParams.set(queryParam, customSrc.apiKey);
-              }
-            }
-            const orderRes = await requestExternalJson(orderEndpoint.toString(), {
-              method: "POST",
-              headers,
-              body: JSON.stringify({
-                serviceId: String(apiId),
-                imei: effectivePrimaryInput,
-                email: effectiveEmail,
-                customInputs: sanitizedCustomInputs,
-                fields: customFieldsMap,
-              }),
-            });
-            if (orderRes.status < 200 || orderRes.status >= 300) {
-              return res.status(400).json({
-                success: false,
-                message: `Custom order API HTTP ${orderRes.status}`,
-              });
-            }
-            let parsedOrder: any = {};
-            try {
-              parsedOrder = JSON.parse(orderRes.body || "{}");
-            } catch {
-              parsedOrder = {};
-            }
-            const refId = String(parsedOrder?.orderId ?? parsedOrder?.id ?? parsedOrder?.reference ?? "");
-            return res.json({
-              success: true,
-              status: parsedOrder?.code ? "completed" : "processing",
-              orderId: refId,
-              resultCode: String(parsedOrder?.code || (refId ? `API-${refId}` : "SUBMITTED")),
-              message: String(parsedOrder?.message || "Order submitted to custom API"),
-            });
-          }
+        if (!customSrc) {
+          const msg = `المزود البرمجي (${customSourceId}) غير متصل حالياً على الخادم. يرجى من الأدمن إعادة ربطه وحفظ بياناته في لوحة التحكم -> الواجهات المضافة.`;
+          return res.status(400).json({
+            success: false,
+            code: "CUSTOM_API_NOT_CONFIGURED",
+            error: msg,
+            message: msg,
+          });
         }
-      }
-
-      const isDhruProvider = provider === "dhru" || cleanId.startsWith("dhru_");
-
-      if (isDhruProvider && apiId) {
-        const dhruCfg = getDhruConfig();
-        if (dhruCfg.apiKey && dhruCfg.username && dhruCfg.apiUrl) {
-          const dhruAction = cleanId.startsWith("dhru_server_")
+        if (customSrc.apiType === "dhru") {
+          const dhruAction = cleanId.includes(`_${customSourceId}_s_`)
             ? "placeserverorder"
-            : cleanId.startsWith("dhru_file_")
+            : cleanId.includes(`_${customSourceId}_f_`)
             ? "placefileorder"
             : "placeimeiorder";
 
@@ -1798,54 +1716,168 @@ async function startServer() {
 
           const paramsPayload = Buffer.from(JSON.stringify(dhruPayloadObj), "utf8").toString("base64");
 
-          const result = await callDhruApi(dhruAction, { parameters: paramsPayload });
+          const result = await callDhruApi(
+            dhruAction,
+            { parameters: paramsPayload },
+            { apiUrl: customSrc.apiUrl, username: customSrc.username, apiKey: customSrc.apiKey }
+          );
           if (!result.ok) {
-            return res.status(400).json({
-              success: false,
-              message: result.error,
-            });
+            return res.status(400).json({ success: false, error: result.error, message: result.error });
           }
-
           const successEntry = Array.isArray(result.data?.SUCCESS)
             ? result.data.SUCCESS[0]
             : result.data?.SUCCESS || {};
           const orderId = String(
             successEntry?.REFERENCEID ?? successEntry?.ID ?? successEntry?.ORDERID ?? ""
           );
-          const successMsg = String(successEntry?.MESSAGE || "Order submitted to remote server successfully");
-
           return res.json({
             success: true,
             status: "processing",
             orderId,
-            resultCode: orderId ? `SRV-${orderId}` : "SUBMITTED",
-            message: successMsg,
+            resultCode: orderId ? `API-${orderId}` : "SUBMITTED",
+            message: String(successEntry?.MESSAGE || "Order submitted to custom DHRU API"),
           });
         }
+
+        if (customSrc.apiType === "json") {
+          if (!customSrc.orderUrl) {
+            const msg = `رابط تنفيذ الطلبات (Order URL) غير محدد لهذا المزود (${customSrc.companyName}).`;
+            return res.status(400).json({ success: false, error: msg, message: msg });
+          }
+          const orderEndpoint = await validateExternalHttpUrl(customSrc.orderUrl);
+          const headers: Record<string, string> = { "Content-Type": "application/json" };
+          if (customSrc.apiKey) {
+            if (customSrc.authMode === "bearer") {
+              headers.Authorization = `Bearer ${customSrc.apiKey}`;
+            } else if (customSrc.authMode === "header") {
+              const headerName =
+                (customSrc.authHeaderName || "X-API-Key").replace(/[^a-zA-Z0-9-_]/g, "") || "X-API-Key";
+              headers[headerName] = customSrc.apiKey;
+            } else if (customSrc.authMode === "query") {
+              const queryParam =
+                (customSrc.authHeaderName || "api_key").replace(/[^a-zA-Z0-9_.-]/g, "") || "api_key";
+              orderEndpoint.searchParams.set(queryParam, customSrc.apiKey);
+            }
+          }
+          const orderRes = await requestExternalJson(orderEndpoint.toString(), {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              serviceId: String(apiId),
+              imei: effectivePrimaryInput,
+              email: effectiveEmail,
+              customInputs: sanitizedCustomInputs,
+              fields: customFieldsMap,
+            }),
+          });
+          if (orderRes.status < 200 || orderRes.status >= 300) {
+            const msg = `Custom order API HTTP ${orderRes.status}`;
+            return res.status(400).json({
+              success: false,
+              error: msg,
+              message: msg,
+            });
+          }
+          let parsedOrder: any = {};
+          try {
+            parsedOrder = JSON.parse(orderRes.body || "{}");
+          } catch {
+            parsedOrder = {};
+          }
+          const refId = String(parsedOrder?.orderId ?? parsedOrder?.id ?? parsedOrder?.reference ?? "");
+          return res.json({
+            success: true,
+            status: parsedOrder?.code ? "completed" : "processing",
+            orderId: refId,
+            resultCode: String(parsedOrder?.code || (refId ? `API-${refId}` : "SUBMITTED")),
+            message: String(parsedOrder?.message || "Order submitted to custom API"),
+          });
+        }
+
+        const unsupportedMsg = `نوع المزود (${customSrc.apiType}) لا يدعم التنفيذ التلقائي.`;
+        return res.status(400).json({ success: false, error: unsupportedMsg, message: unsupportedMsg });
       }
 
-      // Fallback for manual/local services without external Tool ID
-      await new Promise((resolve) => setTimeout(resolve, 1200));
+      const isDhruProvider = provider === "dhru" || cleanId.startsWith("dhru_");
 
-      const hasValidCustomInputs = sanitizedCustomInputs.some((c) => c.value.trim().length >= 2);
-      if (hasValidCustomInputs || effectivePrimaryInput.length >= 5) {
+      if (isDhruProvider && apiId) {
+        const dhruCfg = getDhruConfig();
+        if (!dhruCfg.apiKey || !dhruCfg.username || !dhruCfg.apiUrl) {
+          const msg = "خادم DHRU الرئيسي غير مهيأ على الباك اند. يرجى إعداد بيانات DHRU في لوحة التحكم.";
+          return res.status(400).json({
+            success: false,
+            code: "DHRU_NOT_CONFIGURED",
+            error: msg,
+            message: msg,
+          });
+        }
+        const dhruAction = cleanId.startsWith("dhru_server_")
+          ? "placeserverorder"
+          : cleanId.startsWith("dhru_file_")
+          ? "placefileorder"
+          : "placeimeiorder";
+
+        const dhruPayloadObj: Record<string, any> = {
+          ID: String(apiId),
+          IMEI: effectivePrimaryInput,
+          QNT: 1,
+        };
+        if (effectiveEmail) dhruPayloadObj.EMAIL = effectiveEmail;
+        if (customFieldBase64) dhruPayloadObj.CUSTOMFIELD = customFieldBase64;
+
+        const paramsPayload = Buffer.from(JSON.stringify(dhruPayloadObj), "utf8").toString("base64");
+
+        const result = await callDhruApi(dhruAction, { parameters: paramsPayload });
+        if (!result.ok) {
+          return res.status(400).json({
+            success: false,
+            error: result.error,
+            message: result.error,
+          });
+        }
+
+        const successEntry = Array.isArray(result.data?.SUCCESS)
+          ? result.data.SUCCESS[0]
+          : result.data?.SUCCESS || {};
+        const orderId = String(
+          successEntry?.REFERENCEID ?? successEntry?.ID ?? successEntry?.ORDERID ?? ""
+        );
+        const successMsg = String(successEntry?.MESSAGE || "Order submitted to remote server successfully");
+
         return res.json({
           success: true,
-          status: "completed",
-          resultCode: "GSM-" + Math.random().toString(36).substring(2, 8).toUpperCase(),
-          message: `Order placed successfully for service ${serviceId || "local"}`,
+          status: "processing",
+          orderId,
+          resultCode: orderId ? `SRV-${orderId}` : "SUBMITTED",
+          message: successMsg,
         });
       }
 
+      // Local / support-team fulfilled service: always enters processing queue for admin fulfillment
+      const hasValidCustomInputs = sanitizedCustomInputs.some((c) => c.value.trim().length >= 2);
+      if (hasValidCustomInputs || effectivePrimaryInput.length >= 2) {
+        const queuedMsg = "تم استلام الطلب وهو تحت المعالجة من قبل فريق الدعم";
+        return res.json({
+          success: true,
+          status: "processing",
+          resultCode: queuedMsg,
+          message: queuedMsg,
+        });
+      }
+
+      const invalidMsg = "Required order input details are missing or invalid";
       return res.status(400).json({
         success: false,
-        message: "Required order input details are missing or invalid",
+        error: invalidMsg,
+        message: invalidMsg,
       });
     } catch (error: any) {
       console.error("API Error:", error);
+      const errMsg = error?.message || "Provider API Connection Error";
       return res.status(500).json({
         success: false,
-        message: error?.message || "Provider API Connection Error",
+        error: errMsg,
+        message: errMsg,
       });
     }
   });
@@ -1863,7 +1895,7 @@ async function startServer() {
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: "spa",
     });
     app.use(vite.middlewares);

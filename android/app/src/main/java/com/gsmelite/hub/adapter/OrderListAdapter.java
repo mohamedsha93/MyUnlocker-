@@ -100,7 +100,7 @@ public class OrderListAdapter extends BaseAdapter {
                 badge.setTextColor(ContextCompat.getColor(context, R.color.status_completed_fg));
                 break;
             case "processing":
-                badge.setText("قيد التنفيذ");
+                badge.setText("تحت المعالجة");
                 badge.setBackgroundColor(ContextCompat.getColor(context, R.color.status_processing_bg));
                 badge.setTextColor(ContextCompat.getColor(context, R.color.status_processing_fg));
                 break;

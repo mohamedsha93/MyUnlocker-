@@ -4809,7 +4809,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = (props) => {
                   <button
                     key={st}
                     type="button"
-                    onClick={() => setEditOrderStatus(st)}
+                    onClick={() => {
+                      setEditOrderStatus(st);
+                      if (st === 'failed' && editingOrder.status !== 'failed') {
+                        setRefundOnFail(true);
+                      }
+                    }}
                     className={`py-2.5 px-2 rounded-xl text-xs font-bold border ${
                       editOrderStatus === st ? 'bg-[#F27457] border-[#F27457] text-[#1B1717]' : 'bg-[var(--gsm-bg)] border-[var(--gsm-border)] text-[var(--gsm-ink-sec)]'
                     }`}

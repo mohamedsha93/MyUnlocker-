@@ -573,7 +573,19 @@ public class MainActivity extends AppCompatActivity {
                             userProfile, service, summary.toString(), customInputs, token);
                     mainHandler.post(() -> {
                         dialog.dismiss();
-                        Toast.makeText(this, "تم إرسال الطلب (" + resMsg + ")", Toast.LENGTH_LONG).show();
+                        if (resMsg != null && resMsg.startsWith("failed:")) {
+                            String reason = resMsg.substring("failed:".length()).trim();
+                            String refundNote = service.price > 0
+                                    ? "\n\nتم إعادة مبلغ $" + String.format(Locale.US, "%.2f", service.price) + " إلى رصيدك تلقائياً."
+                                    : "";
+                            new AlertDialog.Builder(this)
+                                    .setTitle("تعذر تنفيذ الطلب")
+                                    .setMessage(reason + refundNote)
+                                    .setPositiveButton("حسناً", null)
+                                    .show();
+                        } else {
+                            Toast.makeText(this, "تم إرسال الطلب (" + resMsg + ")", Toast.LENGTH_LONG).show();
+                        }
                         loadAllData();
                     });
                 } catch (Exception e) {
